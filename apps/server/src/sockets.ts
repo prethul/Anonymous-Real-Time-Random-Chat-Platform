@@ -127,7 +127,7 @@ export function attach(
       if (!user || since !== user.since) return error("stale");
       joining = false;
       match.waiting.delete(user);
-      if (user.room) match.end(user.room);
+      if (user.room) match.end(user.room, user);
       socket.emit("queue:cancelled");
     });
     function current(id: string) {
@@ -185,7 +185,7 @@ export function attach(
       on(event, ({ room }) => {
         const c = current(room);
         if (!c) return;
-        match.end(c.room, event === "chat:block");
+        match.end(c.room, c.v, event === "chat:block");
         if (event === "chat:next") {
           if (!c.v.limits.take("match", env.MATCHES_PER_MINUTE))
             return error("limit");
@@ -206,7 +206,7 @@ export function attach(
         await saveReport(v.id, other.id, data, room.view(v));
         v.blocked.add(other.id);
         other.blocked.add(v.id);
-        match.end(room, true);
+        match.end(room, v, true);
         socket.emit("report:success", room.id);
       } finally {
         v.reporting = false;

@@ -96,15 +96,6 @@ label {
 .brand img {
   animation: arrive 0.7s ease-out;
 }
-.brand span {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--muted);
-  border-left: 1px solid var(--stroke);
-  padding-left: 12px;
-  margin-left: 5px;
-}
 nav,
 nav a,
 button {
@@ -594,7 +585,6 @@ article small {
     grid-template-columns: auto auto;
     text-align: left;
   }
-  .brand span,
   nav a span {
     display: none;
   }
@@ -606,8 +596,10 @@ article small {
     width: 95%;
   }
   .brand {
-    font-size: 20px;
+    font-size: 17px;
     gap: 3px;
+    line-height: 1.05;
+    letter-spacing: -0.5px;
   }
   .brand img {
     width: 31px;
@@ -659,6 +651,21 @@ article small {
   .art {
     width: min(79vw, 330px);
   }
+}
+@media (max-width: 420px) {
+  .brand {
+    max-width: 122px;
+  }
+  nav {
+    flex-shrink: 0;
+  }
+}
+.connection-notice {
+  background: var(--soft);
+  color: var(--ink);
+  text-align: center;
+  padding: 12px 16px;
+  font-size: 15px;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

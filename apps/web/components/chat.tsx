@@ -106,6 +106,19 @@ export function Chat({ match }: { match: Match }) {
           </button>
         </div>
       </div>
+      {ready && away && (
+        <motion.div
+          className="connection-notice"
+          role="status"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
+          {t(
+            "অপরজনের সংযোগ বিচ্ছিন্ন হয়েছে। আবার সংযোগের জন্য অপেক্ষা করছি…",
+            "The stranger lost connection. Waiting for them to reconnect…",
+          )}
+        </motion.div>
+      )}
       <div
         className="messages"
         role="log"

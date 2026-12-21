@@ -6,8 +6,8 @@ import "./globals.css";
 import { brand } from "../lib/copy";
 import { Shell } from "../components/shell";
 export const metadata = {
-  title: brand.name + " • " + brand.bn,
-  description: brand.tagline[0],
+  title: brand.name,
+  description: brand.tagline[1],
   openGraph: {
     title: brand.name,
     description: brand.tagline[1],
@@ -20,7 +20,7 @@ export const viewport = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn">
+    <html lang="en">
       <body>
         <Shell>{children}</Shell>
       </body>

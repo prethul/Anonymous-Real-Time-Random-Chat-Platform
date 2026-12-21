@@ -8,7 +8,8 @@ import { bnInterests } from "../../lib/copy";
 import { Home } from "../../components/home";
 import { Chat } from "../../components/chat";
 export default function Conversation() {
-  const { stage, selection, match, random, since, en, ready } = useChat();
+  const { stage, selection, match, random, since, en, ready, strangerLeft } =
+    useChat();
   if (stage === "home") return <Home />;
   if (match) return <Chat key={match.room} match={match} />;
   return (
@@ -57,7 +58,15 @@ export default function Conversation() {
       ) : (
         <>
           <MessageCircleOff size={52} />
-          <h2>{en ? "Conversation ended" : "কথোপকথন শেষ হয়েছে।"}</h2>
+          <h2 role="status">
+            {strangerLeft
+              ? en
+                ? "The stranger left the chat."
+                : "অপরজন চ্যাট ছেড়ে চলে গেছেন।"
+              : en
+                ? "Conversation ended"
+                : "কথোপকথন শেষ হয়েছে।"}
+          </h2>
           <button
             className="primary"
             disabled={!ready}

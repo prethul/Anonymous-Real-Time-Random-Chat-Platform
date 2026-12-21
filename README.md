@@ -1,6 +1,6 @@
-# Ochena • অচেনা
+# Strangers Meet
 
-A Bangla-first, text-only stranger chat for adults. No account required. The web app uses Next.js App Router, Tailwind, Motion, Lucide and Zustand. Express and Socket.IO run in a single persistent Node process. Prisma uses PostgreSQL. There are no bots or simulated people.
+A English-first, text-only stranger chat for adults. No account required. The web app uses Next.js App Router, Tailwind, Motion, Lucide and Zustand. Express and Socket.IO run in a single persistent Node process. Prisma uses PostgreSQL. There are no bots or simulated people.
 
 ## Quick start on Windows
 
@@ -56,7 +56,7 @@ Use the examples in each app. Never place server secrets in NEXT_PUBLIC variable
 
 | Variable | Purpose |
 | --- | --- |
-| NEXT_PUBLIC_APP_NAME | English wordmark. Other brand copy and Bangla name live in apps/web/lib/copy.ts |
+| NEXT_PUBLIC_APP_NAME | English wordmark. Other brand copy live in apps/web/lib/copy.ts |
 | NEXT_PUBLIC_API_URL | Public REST base address for integrations. Live web counts use sockets |
 | NEXT_PUBLIC_SOCKET_URL | Origin of the Socket.IO service |
 | NEXT_PUBLIC_CONTACT_EMAIL | Public support mailbox. Required before launch |

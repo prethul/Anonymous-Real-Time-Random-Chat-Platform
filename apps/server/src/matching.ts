@@ -117,14 +117,18 @@ export class Matcher {
     room.notify(u);
     count("totalMatches");
   }
-  end(room: Room, block = false) {
+  end(room: Room, departed?: Visitor, block = false) {
     if (!this.rooms.delete(room)) return;
     for (const v of [room.a, room.b]) {
       const id = room.other(v).id;
       if (block) v.blocked.add(id);
       v.recent.set(id, Date.now() + 60000);
       v.room = undefined;
-      v.socket?.emit("chat:ended", room.id);
+      v.socket?.emit(
+        "chat:ended",
+        room.id,
+        departed === room.other(v) ? "stranger-left" : "ended",
+      );
     }
     room.history = [];
     duration((Date.now() - room.since) / 1000);
@@ -132,7 +136,7 @@ export class Matcher {
   drop(v: Visitor) {
     if (!this.sessions.delete(v.hash)) return;
     this.waiting.delete(v);
-    if (v.room) this.end(v.room);
+    if (v.room) this.end(v.room, v);
     v.socket?.emit("session:expired");
     v.socket?.disconnect();
     void db.anonymousSession
@@ -145,7 +149,7 @@ export class Matcher {
     v.banned = until;
     if (until) {
       this.waiting.delete(v);
-      if (v.room) this.end(v.room);
+      if (v.room) this.end(v.room, v);
       v.socket?.emit("queue:cancelled");
       v.socket?.emit("error:message", "blocked");
     }

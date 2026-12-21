@@ -1,4 +1,4 @@
-# Verifying Ochena
+# Verifying Strangers Meet
 
 Use a disposable **local** PostgreSQL database configured in apps/server/.env. The tests create sessions, aggregate counts, bans and reports and run real expiry sweeps. The browser test creates a temporary admin. Do not use a tunnel to a shared or production database. Keep ports 3000 and 4000 free and stop any running app first. Leave the database running.
 

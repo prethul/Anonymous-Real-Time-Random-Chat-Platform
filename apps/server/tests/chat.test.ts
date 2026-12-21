@@ -145,6 +145,22 @@ test("four users, simultaneous pairs, private delivery, deduplication, typing, s
   assert.equal(await once(a, "error:message"), "stale");
   assert.deepEqual(leaks, []);
 });
+for (const action of ["chat:leave", "chat:next"] as const) {
+  test(
+    action + " tells only the other participant that the stranger left",
+    async () => {
+      const { a, b, room } = await pair();
+      const reasons = [a, b].map(
+        (s) =>
+          new Promise<string | undefined>((resolve) =>
+            s.once("chat:ended", (_, reason) => resolve(reason)),
+          ),
+      );
+      a.emit(action, { room });
+      assert.deepEqual(await Promise.all(reasons), ["ended", "stranger-left"]);
+    },
+  );
+}
 test("resume within grace then expiry ends room", async () => {
   const { a, b, room, token } = await pair();
   a.disconnect();
@@ -152,8 +168,13 @@ test("resume within grace then expiry ends room", async () => {
   const back = once(b, "stranger:reconnected");
   const resumed = await client(token);
   assert.equal(await back, room);
+  let reason;
+  b.once("chat:ended", (_, value) => {
+    reason = value;
+  });
   resumed.s.disconnect();
   assert.equal(await once(b, "chat:ended"), room);
+  assert.equal(reason, "stranger-left");
   assert.equal(app.m.rooms.size, 0);
 });
 test("block prevents rematch even after cooldown", async () => {

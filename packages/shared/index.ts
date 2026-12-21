@@ -108,7 +108,7 @@ export interface ServerEvents {
   "stranger:stop-typing": Signal;
   "stranger:disconnected": Signal;
   "stranger:reconnected": Signal;
-  "chat:ended": Signal;
+  "chat:ended": (room: string, reason?: "stranger-left" | "ended") => void;
   "report:success": Signal;
   "error:message": (error: Failure) => void;
 }

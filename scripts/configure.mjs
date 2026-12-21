@@ -10,6 +10,6 @@ if (paths.some((f) => existsSync(f)))
 for (const f of paths) {
   const config = readFileSync(f + ".example", "utf8")
     .replace(/^ADMIN_PROXY_SECRET=$/m, "ADMIN_PROXY_SECRET=" + proxy)
-    .replace(/^(ADMIN_SESSION_SECRET|SESSION_SECRET)=$/gm, "$1=" + secret());
+    .replace(/^(ADMIN_SESSION_SECRET|SESSION_SECRET)=$/gm, (key) => key + secret());
   writeFileSync(f, config, { flag: "wx", mode: 0o600 });
 }

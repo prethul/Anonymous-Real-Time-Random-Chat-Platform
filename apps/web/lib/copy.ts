@@ -1,6 +1,10 @@
+const configuredName = process.env.NEXT_PUBLIC_APP_NAME?.trim();
 export const brand = {
-  name: process.env.NEXT_PUBLIC_APP_NAME || "Ochena",
-  bn: "অচেনা",
+  // Existing deployments may still have the original name in their build settings.
+  name:
+    !configuredName || configuredName.toLowerCase() === "ochena"
+      ? "Strangers Meet"
+      : configuredName,
   tagline: [
     "কিছু গল্প শুরু হয় অচেনা কারো সাথে।",
     "Every conversation starts with a stranger.",

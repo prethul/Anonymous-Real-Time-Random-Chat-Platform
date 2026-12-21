@@ -2,7 +2,7 @@
 
 ## Trust boundaries
 
-Visitors confirm age and rules before matching. This is self-attestation. There is no identity verification, fingerprinting or account recovery. Never market Ochena as completely anonymous. The service processes plaintext to deliver messages, apply simple safety checks and prepare report evidence. Production requires HTTPS and WSS. There is no end-to-end encryption.
+Visitors confirm age and rules before matching. This is self-attestation. There is no identity verification, fingerprinting or account recovery. Never market Strangers Meet as completely anonymous. The service processes plaintext to deliver messages, apply simple safety checks and prepare report evidence. Production requires HTTPS and WSS. There is no end-to-end encryption.
 
 The server issues independent random 256-bit resume tokens. It stores an HMAC identifier and the browser stores the token in sessionStorage. The token is a bearer credential. No tokens belong in URLs, support screenshots or logs. An active duplicate connection cannot take over a socket. A token copied from a compromised browser can still be used after disconnect. Expiry, process restart or an extended disconnect ends the visitor session. New anonymous sessions can evade bans, blocks and limits.
 

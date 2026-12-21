@@ -7,6 +7,10 @@ dotenv.config({ path: "apps/server/.env", quiet: true });
 const db = new PrismaClient();
 async function english(page: Page) {
   await page.goto("/");
+  await expect(page).toHaveTitle("Strangers Meet");
+  await expect(page.getByText("Start Chatting")).toBeVisible();
+  await page.getByRole("button", { name: "বাংলা", exact: true }).click();
+  await page.reload();
   await expect(page.getByText("কথা শুরু করুন")).toBeVisible();
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/\d+ online/)).toBeVisible();
@@ -81,7 +85,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await page.getByRole("combobox").selectOption("Spam");
     await page.getByPlaceholder("Details (optional)").fill(email.split("@")[0]);
     await page.getByText("Submit report").click();
-    await expect(b.getByText("Conversation ended")).toBeVisible();
+    await expect(b.getByText("The stranger left the chat.")).toBeVisible();
     await page.goto("/admin");
     await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
     await page.getByPlaceholder("Admin email").fill(email);
@@ -102,7 +106,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await enter(c);
     await c.getByRole("button", { name: "Block", exact: true }).click();
     await c.getByText("Confirm block").click();
-    await expect(b.getByText("Conversation ended")).toBeVisible();
+    await expect(b.getByText("The stranger left the chat.")).toBeVisible();
     await b.close();
     await c.close();
   } finally {

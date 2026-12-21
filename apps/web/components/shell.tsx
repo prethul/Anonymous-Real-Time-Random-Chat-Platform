@@ -44,7 +44,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 alt=""
               />
               {brand.name}
-              <span>{brand.bn}</span>
             </Link>
             <nav>
               <span className="online" aria-live="polite">

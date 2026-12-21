@@ -23,12 +23,13 @@ type State = {
   since: number;
   random: boolean;
   typing: boolean;
+  strangerLeft?: boolean;
   messages: Message[];
   pending?: Message;
   failed?: boolean;
 };
 export const useChat = create<State>(() => ({
-  en: false,
+  en: true,
   dark: false,
   ready: false,
   retention: 7,
@@ -71,6 +72,7 @@ export function send(m: Message) {
   }, 7000);
 }
 const reset = {
+  strangerLeft: false,
   match: undefined,
   messages: [],
   pending: undefined,
@@ -78,7 +80,7 @@ const reset = {
   failed: false,
 };
 export function connect() {
-  set({ en: localStorage.lang === "en", dark: localStorage.theme === "dark" });
+  set({ en: localStorage.lang !== "bn", dark: localStorage.theme === "dark" });
   function fresh() {
     sessionStorage.removeItem("token");
     socket.emit("session:create", {});
@@ -125,8 +127,9 @@ export function connect() {
       messages: match.history,
     });
   });
-  socket.on("chat:ended", (room) => {
-    if (get().match?.room === room) set({ ...reset, stage: "ended" });
+  socket.on("chat:ended", (room, reason) => {
+    if (get().match?.room === room)
+      set({ ...reset, stage: "ended", strangerLeft: reason === "stranger-left" });
   });
   socket.on("report:success", () =>
     toast(["রিপোর্ট জমা হয়েছে।", "Report submitted."]),
