@@ -1,0 +1,520 @@
+/* The two full scenes share the same coordinates, including the skyline. */
+.shell:has(.landing) {
+  --paper: #fffaf6;
+  --ink: #201b32;
+  --muted: #635f71;
+  --accent: #773cef;
+  --sky-ease: cubic-bezier(0.4, 0, 0.15, 1);
+  background-color: var(--paper);
+  color: var(--ink);
+  transition:
+    background-color 1.6s var(--sky-ease),
+    color 1.6s var(--sky-ease);
+}
+[data-theme="dark"] .shell:has(.landing) {
+  --paper: #090e22;
+  --ink: #f7f5ff;
+  --muted: #c1bfd3;
+  --accent: #b396ff;
+  --card: #12172e;
+  --stroke: #32354a;
+}
+.shell:has(.landing):before {
+  background:
+    radial-gradient(ellipse at 82% 56%, #efacbf33, transparent 54%),
+    radial-gradient(ellipse at 22% 2%, #b996ff12, transparent 46%);
+  animation: none;
+  transition: opacity 1.6s;
+}
+[data-theme="dark"] .shell:has(.landing):before {
+  opacity: 0.26;
+}
+.shell:has(.landing):after {
+  display: none;
+}
+.shell:has(.landing) :is(header, footer) {
+  width: min(88%, 1420px);
+  animation: landing-show 0.65s both;
+}
+.shell:has(.landing) header {
+  padding-block: clamp(20px, 4vh, 46px);
+}
+.shell:has(.landing) footer {
+  animation-delay: 0.24s;
+}
+.shell:has(.landing) nav a {
+  border-radius: 30px;
+}
+.shell:has(.landing) .online {
+  background: transparent;
+  border-color: transparent;
+  font-weight: 500;
+  color: inherit;
+}
+.shell:has(.landing) .dot {
+  margin-right: 2px;
+}
+.landing {
+  display: grid;
+  grid-template-columns: 41% 57%;
+  gap: 2%;
+  align-items: center;
+  width: min(88%, 1420px);
+  text-align: left;
+  padding-block: clamp(27px, 5vh, 75px) clamp(46px, 8vh, 105px);
+}
+.intro {
+  min-width: 0;
+  z-index: 1;
+}
+.intro h1 {
+  font-weight: 740;
+  line-height: 1.06;
+  font-size: min(5.37vw, 86px);
+  letter-spacing: -0.061em;
+  animation: landing-rise 0.78s 0.04s both;
+}
+.intro em {
+  display: table;
+  position: relative;
+  font-style: normal;
+  color: var(--accent);
+  transition: color 1.6s;
+}
+.scribble {
+  position: absolute;
+  width: 84%;
+  height: 0.29em;
+  right: 0;
+  bottom: -0.2em;
+  stroke: currentColor;
+  stroke-width: 5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  stroke-dasharray: 1;
+  animation: sketch 0.92s 0.65s ease-out both;
+}
+.intro p {
+  font-size: clamp(17px, 1.4vw, 22px);
+  font-weight: 420;
+  line-height: 1.55;
+  letter-spacing: -0.016em;
+  max-width: 21em;
+  margin: 1.95em 0 1.65em;
+  color: var(--muted);
+  transition: color 1.6s;
+  animation: landing-rise 0.78s 0.16s both;
+}
+:lang(bn) .intro h1 {
+  line-height: 1.19;
+  letter-spacing: -0.025em;
+}
+:lang(bn) .intro p {
+  max-width: 19em;
+}
+.start-chat {
+  min-width: clamp(220px, 18vw, 275px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(110deg, #8b50f8, #692be0);
+  color: white;
+  padding: 18px 30px;
+  font-size: clamp(17px, 1.26vw, 20px);
+  font-weight: 620;
+  border-radius: 17px;
+  gap: 18px;
+  letter-spacing: -0.015em;
+  box-shadow:
+    0 11px 27px -8px #7438e977,
+    inset 0 1px #ffffff50;
+  transition:
+    transform 0.28s,
+    box-shadow 0.28s;
+  animation: landing-show 0.7s 0.29s both;
+}
+.start-chat:before {
+  content: "";
+  position: absolute;
+  inset: -65% auto -65% -45%;
+  width: 30%;
+  transform: skewX(-25deg);
+  background: linear-gradient(90deg, transparent, #fff3, transparent);
+  transition: left 0.66s;
+}
+.start-chat:hover:before {
+  left: 130%;
+}
+.start-chat:hover {
+  box-shadow: 0 16px 34px -9px #7633df99;
+}
+.start-chat svg {
+  transition: transform 0.3s;
+}
+.start-chat:hover svg {
+  transform: translateX(5px);
+}
+.trust-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  animation: landing-show 0.65s 0.4s both;
+  transition: color 1.6s;
+}
+.trust-line i {
+  background: currentColor;
+  opacity: 0.6;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  margin: 0 3px;
+}
+.trust-line svg {
+  color: var(--accent);
+}
+.rooftop {
+  width: 100%;
+  aspect-ratio: 3/2;
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  border-radius: clamp(22px, 2.5vw, 42px);
+  overflow: hidden;
+  background: #fff3e7;
+  box-shadow: 0 24px 60px -32px #552e7d47;
+  animation: sky-arrives 1.1s cubic-bezier(0.15, 0.72, 0.23, 1) both;
+}
+.roof-layers {
+  position: absolute;
+  inset: -1%;
+  pointer-events: none;
+}
+.roof-layers img {
+  object-fit: cover;
+  object-position: center;
+}
+.sky-night,
+.sky-stars,
+.flock {
+  transition: opacity 1.6s var(--sky-ease);
+}
+.sky-night,
+.sky-stars,
+[data-theme="dark"] .flock {
+  opacity: 0;
+}
+[data-theme="dark"] .sky-night,
+[data-theme="dark"] .sky-stars {
+  opacity: 1;
+}
+.sky-stars,
+.sky-weather {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky-stars i {
+  position: absolute;
+  width: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbe6;
+  box-shadow: 0 0 7px #ffebba;
+  animation: starlight 3.4s ease infinite alternate;
+}
+.sky-stars i:nth-child(3n) {
+  width: 2px;
+  animation-duration: 2.2s;
+}
+.cloud-line {
+  fill: #ec9cda;
+  opacity: 0.3;
+  animation: cloud-drift 23s ease-in-out infinite alternate;
+  transition: fill 1.6s;
+}
+[data-theme="dark"] .cloud-line {
+  fill: #6756a5;
+}
+.flock {
+  fill: #453748;
+  animation: fly-across 24s linear infinite;
+}
+.flock path {
+  animation: beat 1.35s ease-in-out infinite alternate;
+}
+.flock g:nth-child(even) path {
+  animation-delay: -0.76s;
+}
+.hello-bubble,
+.reply-bubble {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  pointer-events: none;
+  font-size: clamp(14px, 3cqw, 25px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  border-radius: 1.2em;
+  box-shadow: 0 0.4em 1.4em #31144c24;
+  min-height: 2.15em;
+  padding: 0.32em 0.97em;
+  animation:
+    bubble-in 0.6s 0.72s both,
+    hover-chat 4.8s 1.3s ease-in-out infinite alternate;
+}
+.hello-bubble {
+  background: white;
+  color: #51248c;
+  left: 29%;
+  top: 21%;
+  border-bottom-left-radius: 0.25em;
+}
+.reply-bubble {
+  right: 23.8%;
+  top: 25%;
+  background: #7942e9;
+  color: white;
+  gap: 0.23em;
+  border-bottom-right-radius: 0.25em;
+  animation-delay: 1.05s, 1.6s;
+  animation-direction: normal, alternate-reverse;
+}
+.reply-bubble i {
+  width: 0.31em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  animation: type-dot 1.55s infinite;
+}
+.reply-bubble i:nth-child(2) {
+  animation-delay: 0.19s;
+}
+.reply-bubble i:nth-child(3) {
+  animation-delay: 0.38s;
+}
+.consent-portraits {
+  display: flex;
+  margin-bottom: 12px;
+}
+.consent-portraits img {
+  border-radius: 50%;
+  background: #eadffd;
+  border: 2px solid var(--card);
+}
+.consent-portraits img + img {
+  background: #ccf6f1;
+  margin-left: -9px;
+}
+@keyframes sky-arrives {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+@keyframes landing-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes sketch {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes starlight {
+  0%,
+  24% {
+    opacity: 0.1;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(9%);
+  }
+}
+@keyframes fly-across {
+  0% {
+    fill-opacity: 0;
+    transform: translate(-70px, 14px);
+  }
+  12%,
+  80% {
+    fill-opacity: 1;
+  }
+  100% {
+    fill-opacity: 0;
+    transform: translate(130px, -23px);
+  }
+}
+@keyframes beat {
+  from {
+    transform: scaleY(0.24);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+@keyframes hover-chat {
+  from {
+    translate: 0 -4px;
+  }
+  to {
+    translate: 0 4px;
+  }
+}
+@keyframes type-dot {
+  0%,
+  45%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  21% {
+    opacity: 1;
+    transform: translateY(-0.22em);
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+@media (max-width: 1100px) {
+  .landing,
+  .shell:has(.landing) :is(header, footer) {
+    width: 92%;
+  }
+  .intro h1 {
+    font-size: 5.6vw;
+  }
+  .intro p {
+    font-size: clamp(16px, 1.7vw, 19px);
+    max-width: 95%;
+  }
+  .shell:has(.landing) nav {
+    gap: 2px;
+  }
+  .shell:has(.landing) .online {
+    margin-right: 0;
+  }
+}
+@media (max-width: 900px) {
+  .shell:has(.landing) .brand {
+    font-size: 21px;
+  }
+  .shell:has(.landing) nav a span {
+    display: none;
+  }
+  .start-chat {
+    min-width: 205px;
+    padding: 15px 24px;
+  }
+  .landing {
+    grid-template-columns: 42% 56%;
+  }
+}
+@media (max-width: 760px) {
+  .shell:has(.landing) :is(header, footer) {
+    width: 94%;
+  }
+  .shell:has(.landing) header {
+    padding-block: 14px;
+  }
+  .landing {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: center;
+    width: min(91%, 530px);
+    padding: 10px 0 32px;
+    gap: clamp(22px, 4vh, 34px);
+    text-align: center;
+  }
+  .rooftop {
+    flex: none;
+    width: 100%;
+  }
+  .intro {
+    width: 100%;
+  }
+  .intro h1 {
+    font-size: clamp(38px, 11.4vw, 60px);
+    line-height: 1.04;
+  }
+  .intro em {
+    margin: auto;
+  }
+  .intro p {
+    max-width: 21em;
+    font-size: clamp(16px, 4vw, 19px);
+    margin: 1.55em auto 1.2em;
+    text-wrap: balance;
+  }
+  .start-chat {
+    width: 100%;
+    padding: 16px 24px;
+  }
+  .trust-line {
+    justify-content: center;
+    margin-top: 14px;
+    font-size: 13px;
+  }
+  .shell:has(.landing) footer {
+    padding: 17px 0 22px;
+  }
+}
+@media (max-width: 600px) {
+  .shell:has(.landing) .brand {
+    font-size: 17px;
+  }
+  .shell:has(.landing) nav button,
+  .shell:has(.landing) nav a {
+    padding: 7px;
+  }
+  .shell:has(.landing) .online {
+    padding: 5px 3px;
+  }
+}
+@media (max-width: 359px) {
+  .shell:has(.landing) .brand {
+    font-size: 15px;
+  }
+  .shell:has(.landing) nav button,
+  .shell:has(.landing) nav a {
+    padding: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .shell:has(.landing),
+  .shell:has(.landing) header,
+  .shell:has(.landing) footer {
+    animation: none !important;
+    transition: none !important;
+  }
+}

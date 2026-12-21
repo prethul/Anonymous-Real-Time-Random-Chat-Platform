@@ -9,10 +9,13 @@ export const brand = {
     "কিছু গল্প শুরু হয় অচেনা কারো সাথে।",
     "Every conversation starts with a stranger.",
   ],
-  title: ["চলো, কথা হোক।", "Let's talk."],
+  title: [
+    ["দুজন অচেনা।", "একটা হ্যালো।"],
+    ["Two strangers.", "One hello."],
+  ],
   subtitle: [
-    "পরিচয় ছাড়াই নতুন কারো সাথে শুরু হোক একটি গল্প।",
-    "Meet someone new, one conversation at a time.",
+    "পরিচয় গোপন রেখে বাংলাদেশের কারও সাথে কথা বলুন। নিবন্ধন লাগবে না।",
+    "Chat anonymously with someone in Bangladesh. No sign-up needed.",
   ],
   cta: ["কথা শুরু করুন", "Start Chatting"],
 };

@@ -16,6 +16,49 @@ async function english(page: Page) {
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/\d+ online/)).toBeVisible();
 }
+test("rooftop themes and responsive start button", async ({ page }) => {
+  await english(page);
+  const scene = page.locator(".rooftop");
+  const night = scene.locator(".sky-night");
+  await expect(night).toHaveCSS("transition-duration", "1.6s");
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByTitle("Theme").click();
+    await expect(night).toHaveCSS("opacity", theme === "dark" ? "1" : "0");
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 810 });
+      await scene
+        .locator("img")
+        .evaluateAll((images) =>
+          Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
+        );
+      const art = await scene.boundingBox();
+      const intro = await page.locator(".intro").boundingBox();
+      const button = await page.locator(".start-chat").boundingBox();
+      if (width < 760) {
+        expect(art!.y + art!.height).toBeLessThan(intro!.y);
+        expect(button!.width).toBeCloseTo(intro!.width, 0);
+      } else {
+        expect(art!.x).toBeGreaterThan(intro!.x + intro!.width);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await page.screenshot({
+        path: `test-results/${theme}${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(night).toHaveCSS("transition-duration", "0s");
+  await page.locator(".start-chat").click();
+  await expect(page.locator(".consent-portraits img")).toHaveCount(2);
+  await page
+    .locator(".consent-portraits img")
+    .evaluateAll((images) =>
+      Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
+    );
+});
 async function enter(page: Page) {
   await page.getByText("Start Chatting").click();
   const music = page.getByRole("button", { name: "Music", exact: true });

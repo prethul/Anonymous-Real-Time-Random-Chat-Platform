@@ -1,12 +1,6 @@
 "use client";
-import {
-  ArrowRight,
-  UserRoundCheck,
-  VenetianMask,
-  Zap,
-  MapPin,
-  X,
-} from "lucide-react";
+import { ArrowRight, ShieldCheck, X } from "lucide-react";
+import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -53,60 +47,52 @@ export function Home() {
     );
   const active = stage === "chat" || stage === "search";
   return (
-    <main className="hero">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <Art />
-      </motion.div>
-      <motion.h1
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.08 }}
-      >
-        {brand.title[i].split(" ")[0]}{" "}
-        <em>{brand.title[i].split(" ").slice(1).join(" ")}</em>
-      </motion.h1>
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.15 }}
-      >
-        {brand.subtitle[i]}
-      </motion.p>
-      <motion.button
-        whileTap={{ scale: 0.96 }}
-        className="primary cta"
-        onClick={() => (active ? router.push("/chat") : show(true))}
-      >
-        {active ? (en ? "Return to chat" : "চ্যাটে ফিরুন") : brand.cta[i]}{" "}
-        <ArrowRight />
-      </motion.button>
-      <div className="features">
-        {[VenetianMask, UserRoundCheck, Zap, MapPin].map((Icon, n) => (
-          <span key={n}>
-            <Icon size={18} />
-            {
-              (en
-                ? [
-                    "Anonymous Chat",
-                    "No Registration",
-                    "Real-time Connection",
-                    "Bangladesh Community",
-                  ]
-                : [
-                    "পরিচয় গোপন",
-                    "নিবন্ধন লাগে না",
-                    "তাৎক্ষণিক সংযোগ",
-                    "বাংলাদেশি কমিউনিটি",
-                  ])[n]
-            }
-          </span>
-        ))}
+    <main className="landing">
+      <div className="intro">
+        <h1>
+          {brand.title[i][0]}{" "}
+          <em>
+            {brand.title[i][1]}
+            <svg
+              className="scribble"
+              viewBox="0 0 310 25"
+              preserveAspectRatio="none"
+              aria-hidden
+            >
+              <path pathLength="1" d="M5 19 Q127 -4 303 10 Q198 7 137 20" />
+            </svg>
+          </em>
+        </h1>
+        <p>{brand.subtitle[i]}</p>
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          className="start-chat"
+          onClick={() => (active ? router.push("/chat") : show(true))}
+        >
+          {active ? (en ? "Return to chat" : "চ্যাটে ফিরুন") : brand.cta[i]}
+          <ArrowRight size={22} />
+        </motion.button>
+        <div className="trust-line">
+          <ShieldCheck size={17} />
+          {en ? "Anonymous chat" : "পরিচয় গোপন"}
+          <i />
+          {en ? "18+ only" : "শুধু ১৮+"}
+        </div>
       </div>
+      <Art en={en} />
       {open && (
         <Modal close={() => show(false)}>
+          <div className="consent-portraits" aria-hidden>
+            {["boy", "girl"].map((person) => (
+              <Image
+                key={person}
+                src={"/rooftop/" + person + ".png"}
+                width={52}
+                height={52}
+                alt=""
+              />
+            ))}
+          </div>
           <h2>{en ? "Before you chat" : "কথা শুরুর আগে"}</h2>
           <p>
             {en
