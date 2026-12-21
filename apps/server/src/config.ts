@@ -1,0 +1,15 @@
+import 'dotenv/config'
+import {z} from '@ochena/shared'
+import {PrismaClient} from '@prisma/client'
+const num=(n:number)=>z.coerce.number().int().positive().max(100000).default(n)
+const secret=z.string().min(32)
+const dbUrl=z.string().regex(/^postgres(ql)?:\/\//)
+export const env=z.object({
+ NODE_ENV:z.enum(['test','development','production']).default('development'),PORT:num(4000),
+ CLIENT_URL:z.url().refine(s=>new URL(s).origin===s),DATABASE_URL:dbUrl,DIRECT_URL:dbUrl,
+ SESSION_SECRET:secret,ADMIN_SESSION_SECRET:secret,ADMIN_PROXY_SECRET:secret,
+ REPORT_RETENTION_DAYS:num(7),RECONNECT_GRACE_SECONDS:num(20),MATCH_FALLBACK_SECONDS:num(15),SESSION_HOURS:num(24),
+ MESSAGES_PER_MINUTE:num(40),MATCHES_PER_MINUTE:num(10),REPORTS_PER_HOUR:num(5),LOGIN_ATTEMPTS:num(10),
+ TRUST_PROXY_HOPS:z.coerce.number().int().min(0).max(5).default(0)
+}).refine(e=>new Set([e.SESSION_SECRET,e.ADMIN_SESSION_SECRET,e.ADMIN_PROXY_SECRET]).size===3 && (e.NODE_ENV!=='production'||e.CLIENT_URL.startsWith('https://'))).parse(process.env)
+export const db=new PrismaClient()
