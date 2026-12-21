@@ -1,0 +1,66 @@
+'use client'
+import {create} from 'zustand'
+import {io,Socket} from 'socket.io-client'
+import type {ClientEvents,ServerEvents,Selection,Message,Match,Failure} from '@ochena/shared'
+import {errors} from './copy'
+type State={
+ en:boolean,dark:boolean,ready:boolean,online?:number,retention:number,notice?:string[],
+ stage:'home'|'search'|'chat'|'ended',selection?:Selection,match?:Match,since:number,random:boolean,typing:boolean,
+ messages:Message[],pending?:Message,failed?:boolean
+}
+export const useChat=create<State>(()=>({en:false,dark:false,ready:false,retention:7,stage:'home',since:0,random:false,typing:false,messages:[]}))
+export const set=useChat.setState
+const get=useChat.getState
+export const socket:Socket<ServerEvents,ClientEvents>=io(process.env.NEXT_PUBLIC_SOCKET_URL||'http://localhost:4000',{autoConnect:false,timeout:10000,transports:['websocket','polling'],tryAllTransports:true})
+let noticeTimer:ReturnType<typeof setTimeout>,typingTimer:ReturnType<typeof setTimeout>
+export function toast(notice:string[]){set({notice});clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>set({notice:undefined}),4200)}
+export function send(m:Message){
+ if(!socket.connected||!get().ready||get().match?.room!==m.room||!m.nonce)return
+ set({pending:m,failed:false})
+ socket.emit('chat:send',{room:m.room,text:m.text,nonce:m.nonce})
+ setTimeout(()=>{if(get().pending===m)set({failed:true})},7000)
+}
+const reset={match:undefined,messages:[],pending:undefined,typing:false,failed:false}
+export function connect(){
+ set({en:localStorage.lang==='en',dark:localStorage.theme==='dark'})
+ function fresh(){sessionStorage.removeItem('token');socket.emit('session:create',{})}
+ socket.on('connect',()=>sessionStorage.token?socket.emit('session:resume',{token:sessionStorage.token}):fresh())
+ socket.on('disconnect',why=>{
+ set({ready:false,online:undefined,typing:false,failed:true})
+ if(why==='io server disconnect')setTimeout(()=>socket.connect(),2000)
+ })
+ socket.on('session:expired',()=>{set({...reset,ready:false,stage:'home',selection:undefined});fresh()})
+ socket.on('session:ready',({token,selection,retention})=>{
+ sessionStorage.token=token
+ set({...reset,selection,retention,ready:true,stage:'home'})
+ })
+ socket.on('users:online',online=>set({online}))
+ socket.on('queue:joined',since=>set({...reset,stage:'search',since,random:false}))
+ socket.on('queue:searching',()=>set({random:true}))
+ socket.on('queue:cancelled',()=>set({...reset,stage:'home'}))
+ socket.on('match:found',match=>set({...reset,stage:'chat',match,since:match.since,messages:match.history}))
+ socket.on('chat:ended',room=>{if(get().match?.room===room)set({...reset,stage:'ended'})})
+ socket.on('report:success',()=>toast(['রিপোর্ট জমা হয়েছে।','Report submitted.']))
+ for(const event of ['chat:message','chat:ack'] as const)socket.on(event,m=>{
+ const s=get()
+ if(s.match?.room!==m.room)return
+ if(m.nonce&&m.nonce===s.pending?.nonce)set({pending:undefined,failed:false})
+ if(!s.messages.some(old=>old.id===m.id))set({messages:[...s.messages.slice(-149),m]})
+ })
+ socket.on('stranger:typing',room=>{
+ if(get().match?.room!==room)return
+ set({typing:true});clearTimeout(typingTimer);typingTimer=setTimeout(()=>set({typing:false}),3500)
+ })
+ socket.on('stranger:stop-typing',room=>{if(get().match?.room===room)set({typing:false})})
+ for(const event of ['stranger:disconnected','stranger:reconnected'] as const)socket.on(event,room=>{
+ const match=get().match
+ if(match?.room===room)set({match:{...match,away:event==='stranger:disconnected'},typing:false})
+ })
+ socket.on('error:message',(code:Failure)=>{
+ if(code==='busy'&&!get().ready){fresh();return}
+ if(get().pending)set({failed:true})
+ toast(errors[code])
+ })
+ socket.connect()
+ return ()=>{socket.removeAllListeners();socket.disconnect();clearTimeout(typingTimer);clearTimeout(noticeTimer)}
+}
