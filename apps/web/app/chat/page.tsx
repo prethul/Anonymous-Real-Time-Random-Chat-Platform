@@ -7,11 +7,22 @@ import { useChat, socket, set } from "../../lib/store";
 import { bnInterests } from "../../lib/copy";
 import { Home } from "../../components/home";
 import { Chat } from "../../components/chat";
+import { AfterChat } from "../../components/memory";
 export default function Conversation() {
-  const { stage, selection, match, random, since, en, ready, strangerLeft } =
-    useChat();
+  const {
+    stage,
+    selection,
+    match,
+    random,
+    since,
+    en,
+    ready,
+    strangerLeft,
+    ending,
+  } = useChat();
   if (stage === "home") return <Home />;
   if (match) return <Chat key={match.room} match={match} />;
+  if (ending) return <AfterChat key={ending.room} ending={ending} />;
   return (
     <motion.main
       key={stage}

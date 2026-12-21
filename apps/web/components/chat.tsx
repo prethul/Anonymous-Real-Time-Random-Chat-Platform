@@ -9,6 +9,8 @@ import {
   ArrowDown,
   UserRound,
   Check,
+  CheckCheck,
+  Heart,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -62,7 +64,11 @@ export function Chat({ match }: { match: Match }) {
     input.current?.focus();
   }
   return (
-    <main className="conversation">
+    <motion.main
+      className="conversation"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
       <div className="chathead">
         <div className="flex items-center gap-3">
           <span className="avatar">
@@ -133,10 +139,15 @@ export function Chat({ match }: { match: Match }) {
           animate={{ opacity: 1, scale: 1 }}
           className="system"
         >
-          {t(
-            "আপনি একজন নতুন মানুষের সাথে যুক্ত হয়েছেন।",
-            "You’re connected with someone new.",
-          )}
+          {match.reunited
+            ? t(
+                "কিছু সম্পর্ককে আরেকবার সুযোগ দেওয়া যায়।",
+                "Some connections deserve a second chance.",
+              )
+            : t(
+                "আপনি একজন নতুন মানুষের সাথে যুক্ত হয়েছেন।",
+                "You’re connected with someone new.",
+              )}
           <br />
           {t("ব্যক্তিগত তথ্য শেয়ার করবেন না।", "Keep personal details private.")}
           <div className="chips justify-center">
@@ -147,7 +158,7 @@ export function Chat({ match }: { match: Match }) {
             ))}
           </div>
         </motion.div>
-        {messages.map((m) => (
+        {messages.map((m, index) => (
           <motion.article
             key={m.id}
             initial={{ opacity: 0, y: 5 }}
@@ -156,16 +167,44 @@ export function Chat({ match }: { match: Match }) {
           >
             {m.text}
             <small>
+              {!m.mine && index >= messages.length - 50 ? (
+                <button
+                  className="react-heart"
+                  aria-label={t("হার্ট দিন", "React with heart")}
+                  aria-pressed={!!m.reacted}
+                  disabled={!live}
+                  onClick={() =>
+                    socket.emit("chat:react", {
+                      room,
+                      id: m.id,
+                      active: !m.reacted,
+                    })
+                  }
+                >
+                  <Heart size={16} fill={m.reacted ? "currentColor" : "none"} />
+                </button>
+              ) : (
+                m.reacted && (
+                  <Heart
+                    size={15}
+                    fill="currentColor"
+                    aria-label={t("হার্ট", "Heart reaction")}
+                  />
+                )
+              )}
               {new Date(m.time).toLocaleTimeString(en ? "en-GB" : "bn-BD", {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
-              {m.mine && (
-                <Check
-                  size={14}
-                  aria-label={t("সার্ভারে পৌঁছেছে", "Server received")}
-                />
-              )}
+              {m.mine &&
+                (m.delivered ? (
+                  <CheckCheck size={15} aria-label={t("পৌঁছেছে", "Delivered")} />
+                ) : (
+                  <Check
+                    size={14}
+                    aria-label={t("সার্ভারে পৌঁছেছে", "Server received")}
+                  />
+                ))}
             </small>
           </motion.article>
         ))}
@@ -321,6 +360,6 @@ export function Chat({ match }: { match: Match }) {
           )}
         </Modal>
       )}
-    </main>
+    </motion.main>
   );
 }

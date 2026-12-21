@@ -18,7 +18,7 @@ const config = z
     ADMIN_SESSION_SECRET: secret,
     ADMIN_PROXY_SECRET: secret,
     REPORT_RETENTION_DAYS: num(7),
-    RECONNECT_GRACE_SECONDS: num(20),
+    RECONNECT_GRACE_SECONDS: num(15).transform((n) => Math.min(n, 15)),
     MATCH_FALLBACK_SECONDS: num(15),
     SESSION_HOURS: num(24),
     MESSAGES_PER_MINUTE: num(40),

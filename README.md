@@ -69,7 +69,7 @@ Use the examples in each app. Never place server secrets in NEXT_PUBLIC variable
 | ADMIN_EMAIL, ADMIN_PASSWORD | Bootstrap only. Remove after use |
 | REPORT_RETENTION_DAYS | Report and evidence lifetime, default 7 |
 | SESSION_HOURS | Visitor lifetime, default 24 |
-| RECONNECT_GRACE_SECONDS | Disconnect grace, default 20 |
+| RECONNECT_GRACE_SECONDS | Active chat network recovery in seconds, default and maximum 15 |
 | MATCH_FALLBACK_SECONDS | Interest preference window, default 15 |
 | MESSAGES_PER_MINUTE, MATCHES_PER_MINUTE | Per session, defaults 40 and 10 |
 | REPORTS_PER_HOUR | Per session, default 5 |
@@ -81,3 +81,13 @@ Each secret must have at least 32 characters. For one fresh value run `node -e "
 ## Before launch
 
 Finalize the operator identity, contact, effective date, retention values and policy text. Staff moderation and verify local requirements. Next improvements include stronger abuse detection with native Bangla reviewers, administrator MFA, load testing, accessibility testing on physical devices and a shared room coordinator before scaling out.
+
+## Meet Again and memories
+
+Use Leave to finish and preview the memory. Both participants can independently choose Meet Again within 120 seconds. A new private room starts only with both approvals. Next still skips directly to matchmaking. It declines the old offer, as do Find Someone New and Back home. Reports and blocks disable mutual reconnection. A 15-second grace period allows a brief network interruption to restore an active room before the two-minute offer starts. Use the same browser tab to resume.
+
+Click the heart on a received message to add or remove your reaction. The last 50 messages support changes. The card counts active hearts across the entire conversation and unique recipient acknowledgements received by the server before the room closes. An acknowledgement confirms browser receipt, not reading. Existing daily analytics continue to count accepted sends.
+
+The browser draws a full-size PNG from the server summary and date in Asia/Dhaka. Choose square (1080 × 1080) or story (1080 × 1920). Share uses the OS file picker where supported and downloads the image otherwise. The site never uploads the image. Closing the tab can lose the preview.
+
+Deploy the server and web app from the same revision, backend first, and refresh older open pages. No new database migration, dependency or service is required. For the standard grace period, leave RECONNECT_GRACE_SECONDS unset or set it to 15. Deploying the server ends in-memory sessions.

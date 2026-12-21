@@ -62,12 +62,7 @@ export function attach(
           .digest("hex");
         let v = match.sessions.get(hash);
         if (resume) {
-          if (
-            !v ||
-            v.expires <= Date.now() ||
-            (!v.socket &&
-              Date.now() - v.away >= env.RECONNECT_GRACE_SECONDS * 1000)
-          )
+          if (!v || !match.recoverable(v))
             return socket.emit("session:expired");
           if (v.socket) return error("busy");
         } else {
@@ -89,12 +84,16 @@ export function attach(
           selection: v.selection,
           retention: env.REPORT_RETENTION_DAYS,
           active: !!v.room,
+          ended: !!v.ending,
         });
         online();
         if (v.banned > Date.now()) error("blocked");
         if (v.room) {
           v.room.notify(v);
           v.room.other(v).socket?.emit("stranger:reconnected", v.room.id);
+        } else if (v.ending) {
+          match.notifyEnding(v);
+          match.tryMeet(v);
         }
       } finally {
         starting = false;
@@ -102,6 +101,21 @@ export function attach(
     }
     on("session:create", () => start());
     on("session:resume", ({ token }) => start(token));
+    on("meet:dismiss", ({ room }) => {
+      if (!user || user.ending?.room !== room) return;
+      match.cancel(user);
+      user.ending = undefined;
+    });
+    for (const event of ["meet:accept", "meet:cancel"] as const) {
+      on(event, ({ room, token }) => {
+        if (
+          !user ||
+          user.socket !== socket ||
+          !match.respond(user, room, token, event === "meet:accept")
+        )
+          return error("stale");
+      });
+    }
     on("queue:join", async (data) => {
       const v = user;
       if (!v || joining || v.room || match.waiting.has(v) || v.reporting)
@@ -124,10 +138,15 @@ export function attach(
       }
     });
     on("queue:leave", ({ since }) => {
-      if (!user || since !== user.since) return error("stale");
+      if (
+        !user ||
+        since !== user.since ||
+        (!user.room && !match.waiting.has(user))
+      )
+        return error("stale");
       joining = false;
       match.waiting.delete(user);
-      if (user.room) match.end(user.room, user);
+      if (user.room) match.end(user.room, user, false, true);
       socket.emit("queue:cancelled");
     });
     function current(id: string) {
@@ -137,6 +156,36 @@ export function attach(
       }
       return { v: user, room: user.room, other: user.room.other(user) };
     }
+    on("chat:received", ({ room: id, ids }) => {
+      const c = current(id);
+      if (!c) return;
+      const fresh: string[] = [];
+      for (const m of c.room.history) {
+        if (m.author !== c.v.id && !m.delivered && ids.includes(m.id)) {
+          m.delivered = true;
+          c.room.delivered++;
+          fresh.push(m.id);
+        }
+      }
+      if (fresh.length)
+        c.other.socket?.emit("chat:delivered", { room: id, ids: fresh });
+    });
+    on("chat:react", ({ room: id, id: messageId, active }) => {
+      const c = current(id);
+      if (!c) return;
+      const m = c.room.history.find((x) => x.id === messageId);
+      if (!m || m.author === c.v.id) return error("invalid");
+      if (!!m.reacted === active) return;
+      if (!c.v.limits.take("react", 12, 5000)) return error("limit");
+      m.reacted = active;
+      c.room.reactions += active ? 1 : -1;
+      for (const participant of [c.v, c.other])
+        participant.socket?.emit("chat:reaction", {
+          room: id,
+          id: messageId,
+          active,
+        });
+    });
     on("chat:send", ({ room: id, text, nonce }) => {
       const c = current(id);
       if (!c) return;
@@ -185,7 +234,7 @@ export function attach(
       on(event, ({ room }) => {
         const c = current(room);
         if (!c) return;
-        match.end(c.room, c.v, event === "chat:block");
+        match.end(c.room, c.v, event === "chat:block", event === "chat:next");
         if (event === "chat:next") {
           if (!c.v.limits.take("match", env.MATCHES_PER_MINUTE))
             return error("limit");

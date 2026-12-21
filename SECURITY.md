@@ -14,8 +14,10 @@ The in-memory matcher binds a single socket to its visitor. The server owns memb
 | --- | --- |
 | Language and theme | Browser local storage until changed or cleared |
 | Resume token and search intent | Tab session storage, subject to browser restore behaviour |
-| Active queue, room, block pairs, recent partner cooldown | Process memory, one-minute cooldown, blocks last for the relevant sessions |
-| Chat | Last 50 server messages per active room, up to 150 displayed in client memory. Cleared on end. A disconnected room may remain for 20 seconds after detection |
+| Active queue, room, block pairs, recent partner cooldown | Process memory, two-minute cooldown, blocks last for the relevant sessions |
+| Chat | Last 50 server messages per active room, up to 150 displayed in client memory. Cleared on end. A disconnected room may remain for 15 seconds after detection |
+| Meet Again | In-memory summary and two independent session-bound 256-bit offers for up to 120 seconds after end. Mutual acceptance creates a fresh room. Cancellation, new search, reports, blocks, bans and expiry invalidate eligibility |
+| Memory images | Browser only. Cards contain aggregate statistics, Dhaka date, a quote and the site name. Downloads and copies shared outside the site remain under the recipient's control |
 | Visitor hash, random ID, timestamps, consent and status | PostgreSQL for 24 hours from creation |
 | Reports | PostgreSQL for 7 days. Reason, optional description, timestamps, decision, temporary session references and up to ten recent messages from both participants |
 | Temporary ban | Visitor hash, reason and status until chosen expiry, up to 24 hours |

@@ -7,10 +7,12 @@ import type {
   Selection,
   Message,
   Match,
+  Ending,
   Failure,
 } from "@ochena/shared";
 import { errors } from "./copy";
 type State = {
+  ending?: Ending & { deadline: number };
   en: boolean;
   dark: boolean;
   ready: boolean;
@@ -72,6 +74,7 @@ export function send(m: Message) {
   }, 7000);
 }
 const reset = {
+  ending: undefined,
   strangerLeft: false,
   match: undefined,
   messages: [],
@@ -99,14 +102,24 @@ export function connect() {
     set({ ...reset, ready: false, stage: "home", selection: undefined });
     fresh();
   });
-  socket.on("session:ready", ({ token, selection, retention, active }) => {
-    const searching =
-      sessionStorage.token === token && sessionStorage.searching === "yes";
-    sessionStorage.token = token;
-    delete sessionStorage.searching;
-    if (searching && selection && !active) socket.emit("queue:join", selection);
-    set({ ...reset, selection, retention, ready: true, stage: "home" });
-  });
+  socket.on(
+    "session:ready",
+    ({ token, selection, retention, active, ended }) => {
+      const searching =
+        sessionStorage.token === token && sessionStorage.searching === "yes";
+      sessionStorage.token = token;
+      delete sessionStorage.searching;
+      if (searching && selection && !active)
+        socket.emit("queue:join", selection);
+      set({
+        ...reset,
+        selection,
+        retention,
+        ready: true,
+        stage: ended ? "ended" : "home",
+      });
+    },
+  );
   socket.on("users:online", (online) => set({ online }));
   socket.on("queue:joined", (since) => {
     sessionStorage.searching = "yes";
@@ -126,10 +139,51 @@ export function connect() {
       since: match.since,
       messages: match.history,
     });
+    const ids = match.history
+      .filter((m) => !m.mine && !m.delivered)
+      .map((m) => m.id);
+    if (ids.length) socket.emit("chat:received", { room: match.room, ids });
+  });
+  socket.on("meet:state", (data) => {
+    const s = get();
+    if (s.stage !== "ended" || (s.ending && s.ending.room !== data.room))
+      return;
+    set({
+      ...reset,
+      stage: "ended",
+      strangerLeft: data.strangerLeft,
+      ending: {
+        ...data,
+        memory: s.ending?.memory ?? data.memory,
+        deadline: Date.now() + data.remainingMs,
+      },
+    });
+  });
+  socket.on("chat:reaction", ({ room, id, active }) => {
+    const s = get();
+    if (s.match?.room === room)
+      set({
+        messages: s.messages.map((m) =>
+          m.id === id ? { ...m, reacted: active } : m,
+        ),
+      });
+  });
+  socket.on("chat:delivered", ({ room, ids }) => {
+    const s = get();
+    if (s.match?.room === room)
+      set({
+        messages: s.messages.map((m) =>
+          ids.includes(m.id) ? { ...m, delivered: true } : m,
+        ),
+      });
   });
   socket.on("chat:ended", (room, reason) => {
     if (get().match?.room === room)
-      set({ ...reset, stage: "ended", strangerLeft: reason === "stranger-left" });
+      set({
+        ...reset,
+        stage: "ended",
+        strangerLeft: reason === "stranger-left",
+      });
   });
   socket.on("report:success", () =>
     toast(["রিপোর্ট জমা হয়েছে।", "Report submitted."]),
@@ -138,6 +192,8 @@ export function connect() {
     socket.on(event, (m) => {
       const s = get();
       if (s.match?.room !== m.room) return;
+      if (event === "chat:message")
+        socket.emit("chat:received", { room: m.room, ids: [m.id] });
       if (m.nonce && m.nonce === s.pending?.nonce)
         set({ pending: undefined, failed: false });
       if (!s.messages.some((old) => old.id === m.id))

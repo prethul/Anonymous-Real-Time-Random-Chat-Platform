@@ -85,7 +85,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         {children}
-        {!admin && !compact && (
+        {!admin && !compact && stage !== "ended" && (
           <footer>
             <div>
               {Object.entries(pages).map(([slug, [label]]) => (

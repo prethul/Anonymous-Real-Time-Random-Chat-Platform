@@ -8,7 +8,7 @@ import { createApp } from "../src/app";
 import { db, env } from "../src/config";
 import { cleanup } from "../src/storage";
 import { moderate } from "../src/safety";
-import { Match } from "@ochena/shared";
+import { Ending, Match } from "@ochena/shared";
 
 assert.ok(
   ["localhost", "127.0.0.1"].includes(new URL(env.DATABASE_URL).hostname) &&
@@ -18,6 +18,9 @@ assert.ok(
 env.RECONNECT_GRACE_SECONDS = 1;
 env.MATCH_FALLBACK_SECONDS = 1;
 env.MESSAGES_PER_MINUTE = 4;
+// Model separate visitors behind the test reverse proxy.
+env.TRUST_PROXY_HOPS = 1;
+let visitorNumber = 0;
 const app = createApp(),
   clients: Socket[] = [];
 let url = "";
@@ -46,12 +49,15 @@ function once<T = unknown>(s: Socket, event: string) {
 async function client(token?: string) {
   const s = io(url, {
     transports: ["websocket"],
-    extraHeaders: { Origin: env.CLIENT_URL },
+    extraHeaders: {
+      Origin: env.CLIENT_URL,
+      "X-Forwarded-For": "192.0.2." + ++visitorNumber,
+    },
     reconnection: false,
   });
   clients.push(s);
   await once(s, "connect");
-  const ready = once<{ token: string }>(s, "session:ready");
+  const ready = once<{ token: string; ended?: boolean }>(s, "session:ready");
   if (token) s.emit("session:resume", { token });
   else s.emit("session:create", {});
   return { s, ...(await ready) };
@@ -179,8 +185,10 @@ test("resume within grace then expiry ends room", async () => {
 });
 test("block prevents rematch even after cooldown", async () => {
   const { a, b, room } = await pair();
+  const post = once<Ending>(a, "meet:state");
   a.emit("chat:block", { room });
   await once(b, "chat:ended");
+  assert.equal((await post).token, undefined);
   for (const v of app.m.sessions.values()) v.recent.clear();
   await Promise.all([join(a), join(b)]);
   assert.equal(app.m.waiting.size, 2);
@@ -190,8 +198,10 @@ test("report evidence, admin authorization, ban, review, logout and retention", 
   b.emit("chat:send", { text: "report fixture", room, nonce: randomUUID() });
   await once(a, "chat:message");
   const description = randomUUID();
+  const end = once<Ending>(b, "meet:state");
   a.emit("chat:report", { room, reason: "Spam", description });
   await once(a, "report:success");
+  assert.equal((await end).token, undefined);
   const row = await db.report.findFirstOrThrow({
     where: { optionalDescription: description },
   });
@@ -251,4 +261,123 @@ test("safety patterns", () => {
     assert.equal(moderate(text), "private");
   for (const text of ["asshole", "হারামজাদা"])
     assert.equal(moderate(text), "abuse");
+});
+
+async function finish() {
+  const { a, b, room, token } = await pair();
+  const first = once<Ending>(a, "meet:state"),
+    second = once<Ending>(b, "meet:state");
+  a.emit("chat:leave", { room });
+  const x = await first,
+    y = await second;
+  assert.ok(x.token && y.token && x.token !== y.token);
+  assert.ok(x.remainingMs > 118000 && x.remainingMs <= 120000);
+  return {
+    a,
+    b,
+    room,
+    token,
+    one: { room, token: x.token },
+    two: { room, token: y.token },
+  };
+}
+test("Mutual consent is session-bound, single-use and starts a clean generation", async () => {
+  const { a, b, room, one, two } = await finish();
+  const outsider = await client();
+  for (const stranger of [b, outsider.s]) {
+    stranger.emit("meet:accept", one);
+    assert.equal(await once(stranger, "error:message"), "stale");
+  }
+  a.emit("meet:accept", one);
+  assert.equal((await once<Ending>(a, "meet:state")).waiting, true);
+  a.emit("meet:accept", one);
+  assert.equal(await once(a, "error:message"), "stale");
+  assert.equal(app.m.rooms.size, 0);
+  const ma = once<Match>(a, "match:found"),
+    mb = once<Match>(b, "match:found");
+  b.emit("meet:accept", two);
+  const m = await ma;
+  assert.deepEqual(m.history, []);
+  assert.equal(m.reunited, true);
+  assert.notEqual(m.room, room);
+  assert.equal((await mb).room, m.room);
+  b.emit("meet:accept", two);
+  assert.equal(await once(b, "error:message"), "stale");
+  assert.equal(app.m.rooms.size, 1);
+});
+test("simultaneous accept creates exactly one room", async () => {
+  const { a, b, one, two } = await finish();
+  const done = once<Match>(a, "match:found");
+  a.emit("meet:accept", one);
+  b.emit("meet:accept", two);
+  assert.ok((await done).reunited);
+  assert.equal(app.m.rooms.size, 1);
+});
+for (const action of ["cancel", "timeout", "new search"]) {
+  test(action + " invalidates both offers", async () => {
+    const { a, b, one, two } = await finish();
+    a.emit("meet:accept", one);
+    await once(a, "meet:state");
+    const cancelled = once<Ending>(a, "meet:state");
+    if (action === "cancel") a.emit("meet:cancel", one);
+    if (action === "new search") await join(b);
+    if (action === "timeout") {
+      for (const v of app.m.sessions.values()) v.ending!.until = Date.now() - 1;
+      app.m.tick();
+    }
+    assert.equal((await cancelled).token, undefined);
+    b.emit("meet:accept", two);
+    assert.equal(await once(b, "error:message"), "stale");
+    assert.equal(app.m.rooms.size, 0);
+  });
+}
+test("recovery after network grace resumes only the offer", async () => {
+  const { a, b, token } = await pair();
+  a.disconnect();
+  const end = await once<Ending>(b, "meet:state");
+  assert.ok(end.token);
+  const resumed = await client(token);
+  assert.equal(resumed.ended, true);
+  assert.equal(app.m.rooms.size, 0);
+  const visitors = [...app.m.sessions.values()];
+  assert.ok(visitors.every((v) => v.ending?.offer && !v.room));
+});
+test("only receipts and active hearts count, even beyond the history buffer", async () => {
+  const { a, b, room } = await pair();
+  const current = [...app.m.rooms][0];
+  const nonce = randomUUID();
+  a.emit("chat:send", { room, text: "private", nonce });
+  const msg = await once<{ id: string }>(b, "chat:message");
+  a.emit("chat:received", { room, ids: [msg.id] });
+  a.emit("chat:react", { room, id: msg.id, active: true });
+  assert.equal(await once(a, "error:message"), "invalid");
+  assert.equal(current.delivered, 0);
+  b.emit("chat:received", { room, ids: [msg.id, msg.id] });
+  await once(a, "chat:delivered");
+  b.emit("chat:received", { room, ids: [msg.id] });
+  for (const active of [true, false, true]) {
+    b.emit("chat:react", { room, id: msg.id, active });
+    await once(a, "chat:reaction");
+    assert.equal(current.reactions, active ? 1 : 0);
+  }
+  current.history.shift();
+  a.emit("chat:send", { room, text: "unconfirmed", nonce: randomUUID() });
+  await once(a, "chat:ack");
+  current.since = Date.now() - 47000;
+  const one = once<Ending>(a, "meet:state"),
+    two = once<Ending>(b, "meet:state");
+  a.emit("chat:leave", { room });
+  const { memory } = await one;
+  assert.deepEqual(memory, (await two).memory);
+  assert.deepEqual(Object.keys(memory).sort(), [
+    "delivered",
+    "quote",
+    "reactions",
+    "seconds",
+    "start",
+  ]);
+  assert.equal(memory.delivered, 1);
+  assert.equal(memory.reactions, 1);
+  assert.equal(memory.seconds, 47);
+  assert.equal(current.history.length, 0);
 });

@@ -1,6 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import argon2 from "argon2";
 import dotenv from "dotenv";
 dotenv.config({ path: "apps/server/.env", quiet: true });
@@ -102,7 +103,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await expect(page.getByText("Moderator sign in")).toBeVisible();
     const c = await browser.newPage();
     await english(c);
-    await b.getByText("Find another stranger").click();
+    await b.getByText("Find Someone New").click();
     await enter(c);
     await c.getByRole("button", { name: "Block", exact: true }).click();
     await c.getByText("Confirm block").click();
@@ -116,4 +117,108 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await db.admin.delete({ where: { email } });
     await db.$disconnect();
   }
+});
+
+test("private keepsake, both export sizes, sharing and refresh during mutual consent", async ({
+  page,
+  browser,
+}) => {
+  const b = await browser.newPage();
+  await Promise.all([english(page), english(b)]);
+  await enter(page);
+  await enter(b);
+  await page.getByRole("textbox").fill("Private text");
+  await page.getByRole("textbox").press("Enter");
+  await b.getByRole("button", { name: "React with heart" }).click();
+  await expect(page.getByLabel("Heart reaction")).toBeVisible();
+  await page.getByRole("button", { name: "Leave" }).click();
+  const preview = page.getByRole("button", { name: "Preview Memory" });
+  await expect(preview).toBeEnabled();
+  const alt = await preview.locator("img").getAttribute("alt");
+  expect(alt).toContain("1 message, 1 reaction");
+  expect(alt).not.toContain("Private text");
+  await expect(b.locator(".memory-preview img")).toHaveAttribute("alt", alt!);
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+    if (width === 360 || width === 1440)
+      await page.screenshot({
+        path: "test-results/memory" + width + ".png",
+        fullPage: true,
+      });
+  }
+  await preview.click();
+  await expect(page.locator("dialog img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const height of [1080, 1920]) {
+    if (height === 1920) await page.getByText("Story · 9:16").click();
+    await expect
+      .poll(() =>
+        preview
+          .locator("img")
+          .evaluate((el: HTMLImageElement) => el.naturalHeight),
+      )
+      .toBe(height);
+    const download = page.waitForEvent("download");
+    await page.getByText("Download Memory", { exact: true }).click();
+    const file = await download;
+    const buf = await readFile(await file.path());
+    expect(buf.readUInt32BE(16)).toBe(1080);
+    expect(buf.readUInt32BE(20)).toBe(height);
+    const same = await preview
+      .locator("img")
+      .evaluate(async (el: HTMLImageElement) => {
+        const blob = await (await fetch(el.src)).blob();
+        return await new Promise<string>((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(",")[1]);
+          r.readAsDataURL(blob);
+        });
+      });
+    expect(buf.equals(Buffer.from(same, "base64"))).toBeTruthy();
+    await file.saveAs("test-results/card" + height + ".png");
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: () => true,
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ files }: ShareData) => {
+        document.body.dataset.shared = files?.[0].type;
+      },
+    });
+  });
+  await page.getByText("Share Memory").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-shared",
+    "image/png",
+  );
+  await page.evaluate(
+    () =>
+      Object.defineProperty(navigator, "canShare", { value: () => false }) &&
+      true,
+  );
+  const fallback = page.waitForEvent("download");
+  await page.getByText("Share Memory").click();
+  expect((await fallback).suggestedFilename()).toContain("story.png");
+  await page.getByText("Meet Again", { exact: true }).click();
+  await expect(
+    page.getByText("Waiting for the other stranger..."),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Cancel Request")).toBeVisible();
+  await b.getByText("Meet Again", { exact: true }).click();
+  await expect(page.getByText(/Some connections deserve/)).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(0);
+  await b.getByRole("button", { name: "Leave" }).click();
+  await page.getByText("Meet Again", { exact: true }).click();
+  await page.getByText("Cancel Request").click();
+  await expect(
+    b.getByText("Some moments are meant to be memories."),
+  ).toBeVisible();
+  await b.close();
 });

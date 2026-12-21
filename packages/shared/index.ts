@@ -41,7 +41,14 @@ export const report = room.extend({
   reason: z.enum(reasons),
   description: z.string().trim().max(500).optional(),
 });
+const meet = room.extend({ token: z.string().regex(/^[a-f0-9]{64}$/) });
+const messageId = z.string().regex(/^[a-f0-9]{32}$/);
 export const schemas = {
+  "meet:accept": meet,
+  "meet:cancel": meet,
+  "meet:dismiss": room,
+  "chat:received": room.extend({ ids: z.array(messageId).min(1).max(50) }),
+  "chat:react": room.extend({ id: messageId, active: z.boolean() }),
   "session:create": z.strictObject({}),
   "session:resume": z.strictObject({
     token: z.string().regex(/^[a-f0-9]{64}$/),
@@ -70,8 +77,26 @@ export type Message = {
   time: number;
   mine: boolean;
   nonce?: string;
+  reacted?: boolean;
+  delivered?: boolean;
+};
+export type Memory = {
+  start: number;
+  seconds: number;
+  delivered: number;
+  reactions: number;
+  quote: string;
+};
+export type Ending = {
+  room: string;
+  memory: Memory;
+  strangerLeft: boolean;
+  remainingMs: number;
+  token?: string;
+  waiting: boolean;
 };
 export type Match = {
+  reunited?: boolean;
   room: string;
   common: string[];
   since: number;
@@ -90,11 +115,19 @@ export type Failure =
   | "busy";
 type Signal = (room: string) => void;
 export interface ServerEvents {
+  "meet:state": (state: Ending) => void;
+  "chat:reaction": (data: {
+    room: string;
+    id: string;
+    active: boolean;
+  }) => void;
+  "chat:delivered": (data: { room: string; ids: string[] }) => void;
   "session:ready": (data: {
     token: string;
     selection?: Selection;
     retention: number;
     active: boolean;
+    ended?: boolean;
   }) => void;
   "session:expired": () => void;
   "users:online": (count: number) => void;

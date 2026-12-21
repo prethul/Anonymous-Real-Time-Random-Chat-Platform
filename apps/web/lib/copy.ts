@@ -76,6 +76,10 @@ export const pages = {
   privacy: [
     ["গোপনীয়তা নীতি", "Privacy Policy"],
     [
+      "সংযোগ হারালে ১৫ সেকেন্ড পর্যন্ত ফিরে আসতে পারবেন। চ্যাট শেষে দুই মিনিটের জন্য সাময়িকভাবে পরিসংখ্যান ও আবার দেখা করার তথ্য রাখা হয়। স্মৃতির ছবি আপনার ব্রাউজারেই তৈরি হয়। এতে বার্তা বা পরিচয় থাকে না।",
+      "A dropped chat can resume for up to 15 seconds. The server keeps a temporary summary and Meet Again details for up to two minutes after the chat ends. Your browser creates the memory card without chat text or personal identifiers.",
+    ],
+    [
       "সম্পূর্ণ গোপনীয়তার নিশ্চয়তা নেই। ব্রাউজারে ভাষা ও থিম থাকে। অস্থায়ী টোকেন ট্যাবের সেশন স্টোরেজে থাকে। সেবাদাতারা আইপি ও সংযোগ তথ্য দেখতে বা রাখতে পারে।",
       "Anonymity is limited. Language and theme stay in local storage and a temporary token in tab session storage. Hosts may process or log IP and connection data.",
     ],

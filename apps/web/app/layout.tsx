@@ -3,6 +3,7 @@ import "@fontsource/hind-siliguri/bengali-400.css";
 import "@fontsource/hind-siliguri/bengali-600.css";
 import "@fontsource/hind-siliguri/bengali-700.css";
 import "./globals.css";
+import "./memory.css";
 import { brand } from "../lib/copy";
 import { Shell } from "../components/shell";
 export const metadata = {
