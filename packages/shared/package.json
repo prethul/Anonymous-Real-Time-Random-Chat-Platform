@@ -1,1 +1,9 @@
-{"name":"@ochena/shared","private":true,"type":"module","exports":"./index.ts","dependencies":{"zod":"^4"}}
+{
+  "name": "@ochena/shared",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "zod": "^4"
+  }
+}

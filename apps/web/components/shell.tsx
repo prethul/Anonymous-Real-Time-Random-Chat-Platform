@@ -1,28 +1,117 @@
-'use client'
-import {useEffect} from 'react'
-import Link from 'next/link'
-import {usePathname} from 'next/navigation'
-import {Languages,Moon,Sun,ShieldCheck,Heart} from 'lucide-react'
-import {MotionConfig,motion} from 'motion/react'
-import {useChat,set,connect} from '../lib/store'
-import {brand,pages} from '../lib/copy'
-export function Shell({children}:{children:React.ReactNode}){
- const path=usePathname(),admin=path.startsWith('/admin')
- const {en,dark,online,notice,ready,stage}=useChat()
- const i=+en
- useEffect(()=>{if(!admin)return connect()},[admin])
- useEffect(()=>{document.documentElement.lang=en?'en':'bn';document.documentElement.dataset.theme=dark?'dark':'light'},[dark,en])
- const compact=path==='/chat'&&stage==='chat'
- return <MotionConfig reducedMotion="user"><div className={'shell '+(compact?'compact':'')}>
- {!admin&&!compact&&<header>
- <Link href="/" className="brand"><motion.img whileHover={{rotate:-12}} width="41" height="41" src="/icon.svg" alt=""/>{brand.name}<span>{brand.bn}</span></Link>
- <nav><span className="online" aria-live="polite"><i className={ready?'dot':''}/>{online===undefined?(en?'Connecting…':'সংযোগ হচ্ছে…'):online+' '+(en?'online':'অনলাইন')}</span>
- <button onClick={()=>{localStorage.lang=en?'bn':'en';set({en:!en})}}><Languages size={18}/>{en?'বাংলা':'EN'}</button>
- <button title={en?'Theme':'থিম'} onClick={()=>{localStorage.theme=dark?'light':'dark';set({dark:!dark})}}>{dark?<Sun/>:<Moon/>}</button>
- <Link href="/safety" target="_blank" title={pages.safety[0][i]}><ShieldCheck/><span>{pages.safety[0][i]}</span></Link></nav>
- </header>}
- {children}
- {!admin&&!compact&&<footer><div>{Object.entries(pages).map(([slug,[label]])=><Link key={slug} target="_blank" href={'/'+slug}>{label[i]}</Link>)}</div><span>Made with <Heart size={14} fill="#f47295" stroke="none"/> in Bangladesh</span></footer>}
- {notice&&<motion.div role="alert" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} className="toast">{notice[i]}</motion.div>}
- </div></MotionConfig>
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Languages, Moon, Sun, ShieldCheck, Heart } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
+import { useChat, set, connect } from "../lib/store";
+import { brand, pages } from "../lib/copy";
+export function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname(),
+    admin = path.startsWith("/admin");
+  const { en, dark, online, notice, ready, stage } = useChat();
+  const i = +en;
+  const [offline, change] = useState(false);
+  useEffect(() => {
+    const check = () => change(!navigator.onLine);
+    check();
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    return () => {
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+    };
+  }, []);
+  useEffect(() => {
+    if (!admin) return connect();
+  }, [admin]);
+  useEffect(() => {
+    document.documentElement.lang = en ? "en" : "bn";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, [dark, en]);
+  const compact = path === "/chat" && stage === "chat";
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className={"shell " + (compact ? "compact" : "")}>
+        {!admin && !compact && (
+          <header>
+            <Link href="/" className="brand">
+              <motion.img
+                whileHover={{ rotate: -12 }}
+                width="41"
+                height="41"
+                src="/icon.svg"
+                alt=""
+              />
+              {brand.name}
+              <span>{brand.bn}</span>
+            </Link>
+            <nav>
+              <span className="online" aria-live="polite">
+                <i className={ready ? "dot" : ""} />
+                {online === undefined
+                  ? en
+                    ? "Connecting…"
+                    : "সংযোগ হচ্ছে…"
+                  : online + " " + (en ? "online" : "অনলাইন")}
+              </span>
+              <button
+                onClick={() => {
+                  localStorage.lang = en ? "bn" : "en";
+                  set({ en: !en });
+                }}
+              >
+                <Languages size={18} />
+                {en ? "বাংলা" : "EN"}
+              </button>
+              <button
+                title={en ? "Theme" : "থিম"}
+                onClick={() => {
+                  localStorage.theme = dark ? "light" : "dark";
+                  set({ dark: !dark });
+                }}
+              >
+                {dark ? <Sun /> : <Moon />}
+              </button>
+              <Link href="/safety" target="_blank" title={pages.safety[0][i]}>
+                <ShieldCheck />
+                <span>{pages.safety[0][i]}</span>
+              </Link>
+            </nav>
+          </header>
+        )}
+        {offline && (
+          <div role="status" className="text-center bg-red-700 text-white">
+            {en ? "Offline" : "ইন্টারনেট সংযোগ নেই"}
+          </div>
+        )}
+        {children}
+        {!admin && !compact && (
+          <footer>
+            <div>
+              {Object.entries(pages).map(([slug, [label]]) => (
+                <Link key={slug} target="_blank" href={"/" + slug}>
+                  {label[i]}
+                </Link>
+              ))}
+            </div>
+            <span>
+              Made with <Heart size={14} fill="#f47295" stroke="none" /> in
+              Bangladesh
+            </span>
+          </footer>
+        )}
+        {notice && (
+          <motion.div
+            role="alert"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="toast"
+          >
+            {notice[i]}
+          </motion.div>
+        )}
+      </div>
+    </MotionConfig>
+  );
 }

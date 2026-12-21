@@ -1,1 +1,36 @@
-{"name":"server","type":"module","private":true,"scripts":{"dev":"tsx watch src/index.ts","build":"tsc --noEmit && esbuild src/index.ts --platform=node --format=esm --packages=external --bundle --outfile=dist/index.js --alias:@ochena/shared=../../packages/shared/index.ts","start":"node dist/index.js","test":"tsx --test tests/*.test.ts","db:generate":"prisma generate","db:migrate":"prisma migrate dev","db:deploy":"prisma migrate deploy","admin:create":"tsx src/bootstrap.ts"},"dependencies":{"@ochena/shared":"*","@prisma/client":"6.19.2","prisma":"6.19.2","argon2":"^0.44","express":"^5","express-rate-limit":"^8","helmet":"^8","cors":"^2","socket.io":"^4","dotenv":"^17","tsx":"^4","proxy-addr":"^2"},"devDependencies":{"@types/express":"^5","@types/cors":"^2","esbuild":"^0.27","socket.io-client":"^4","@types/proxy-addr":"^2"}}
+{
+  "name": "server",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc --noEmit && esbuild src/index.ts --platform=node --format=esm --packages=external --bundle --outfile=dist/index.js --alias:@ochena/shared=../../packages/shared/index.ts",
+    "start": "node dist/index.js",
+    "test": "tsx --test tests/*.test.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "admin:create": "tsx src/bootstrap.ts"
+  },
+  "dependencies": {
+    "@ochena/shared": "*",
+    "@prisma/client": "6.19.2",
+    "prisma": "6.19.2",
+    "argon2": "^0.44",
+    "express": "^5",
+    "express-rate-limit": "^8",
+    "helmet": "^8",
+    "cors": "^2",
+    "socket.io": "^4",
+    "dotenv": "^17",
+    "tsx": "^4",
+    "proxy-addr": "^2"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/cors": "^2",
+    "esbuild": "^0.27",
+    "socket.io-client": "^4",
+    "@types/proxy-addr": "^2"
+  }
+}

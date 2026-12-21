@@ -1,0 +1,76 @@
+"use client";
+import { Timer } from "../../components/timer";
+import { motion } from "motion/react";
+import { interests } from "@ochena/shared";
+import { MessageCircleOff, ArrowRight } from "lucide-react";
+import { useChat, socket, set } from "../../lib/store";
+import { bnInterests } from "../../lib/copy";
+import { Home } from "../../components/home";
+import { Chat } from "../../components/chat";
+export default function Conversation() {
+  const { stage, selection, match, random, since, en, ready } = useChat();
+  if (stage === "home") return <Home />;
+  if (match) return <Chat key={match.room} match={match} />;
+  return (
+    <motion.main
+      key={stage}
+      className="waiting"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      {stage === "search" ? (
+        <>
+          <div className="radar">
+            <span />
+          </div>
+          <h2>
+            {en
+              ? "Finding someone for you…"
+              : "আপনার জন্য একজন অচেনা মানুষ খুঁজছি…"}
+          </h2>
+          <Timer since={since} />
+          <div className="chips justify-center">
+            {selection?.interests.map((v) => (
+              <span key={v}>{en ? v : bnInterests[interests.indexOf(v)]}</span>
+            ))}
+          </div>
+          <p>
+            {random
+              ? en
+                ? "Still looking. Now searching across all interests."
+                : "আরেকটু অপেক্ষা করুন। এখন সব আগ্রহের মানুষদের মধ্যে খুঁজছি।"
+              : en
+                ? "Hang tight. You can cancel anytime."
+                : "একটু অপেক্ষা করুন। চাইলে যেকোনো সময় থামতে পারেন।"}
+          </p>
+          <button
+            className="outline"
+            onClick={() => {
+              delete sessionStorage.searching;
+              if (socket.connected) socket.emit("queue:leave", { since });
+              set({ stage: "home" });
+            }}
+          >
+            {en ? "Cancel Search" : "খোঁজা বন্ধ করুন"}
+          </button>
+        </>
+      ) : (
+        <>
+          <MessageCircleOff size={52} />
+          <h2>{en ? "Conversation ended" : "কথোপকথন শেষ হয়েছে।"}</h2>
+          <button
+            className="primary"
+            disabled={!ready}
+            onClick={() => selection && socket.emit("queue:join", selection)}
+          >
+            {en ? "Find another stranger" : "নতুন কাউকে খুঁজুন"}
+            <ArrowRight />
+          </button>
+          <button onClick={() => set({ stage: "home" })}>
+            {en ? "Back home" : "শুরুতে ফিরুন"}
+          </button>
+        </>
+      )}
+    </motion.main>
+  );
+}

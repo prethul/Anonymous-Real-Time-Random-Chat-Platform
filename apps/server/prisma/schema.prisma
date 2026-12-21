@@ -1,81 +1,94 @@
 generator client {
- provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
+
 datasource db {
- provider = "postgresql"
- url = env("DATABASE_URL")
- directUrl = env("DIRECT_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
+
 enum Status {
- ACTIVE
- CLOSED
+  ACTIVE
+  CLOSED
 }
+
 enum Review {
- PENDING
- RESOLVED
- DISMISSED
+  PENDING
+  RESOLVED
+  DISMISSED
 }
+
 model AnonymousSession {
- id String @id @default(uuid())
- hashedSessionIdentifier String @unique
- createdAt DateTime @default(now())
- expiresAt DateTime
- status Status @default(ACTIVE)
- rulesAcceptedAt DateTime?
- filed Report[] @relation("author")
- received Report[] @relation("subject")
- @@index([expiresAt])
+  id                      String    @id @default(uuid())
+  hashedSessionIdentifier String    @unique
+  createdAt               DateTime  @default(now())
+  expiresAt               DateTime
+  status                  Status    @default(ACTIVE)
+  rulesAcceptedAt         DateTime?
+  filed                   Report[]  @relation("author")
+  received                Report[]  @relation("subject")
+
+  @@index([expiresAt])
 }
+
 model Report {
- id String @id @default(uuid())
- reporterSessionReference String?
- reportedSessionReference String?
- reporter AnonymousSession? @relation("author",fields:[reporterSessionReference],references:[id],onDelete:SetNull)
- reported AnonymousSession? @relation("subject",fields:[reportedSessionReference],references:[id],onDelete:SetNull)
- reason String
- optionalDescription String?
- status Review @default(PENDING)
- createdAt DateTime @default(now())
- reviewedAt DateTime?
- expiresAt DateTime
- evidence ReportEvidence?
- @@index([status,createdAt])
- @@index([expiresAt])
- @@index([reporterSessionReference])
- @@index([reportedSessionReference])
+  id                       String            @id @default(uuid())
+  reporterSessionReference String?
+  reportedSessionReference String?
+  reporter                 AnonymousSession? @relation("author", fields: [reporterSessionReference], references: [id], onDelete: SetNull)
+  reported                 AnonymousSession? @relation("subject", fields: [reportedSessionReference], references: [id], onDelete: SetNull)
+  reason                   String
+  optionalDescription      String?
+  status                   Review            @default(PENDING)
+  createdAt                DateTime          @default(now())
+  reviewedAt               DateTime?
+  expiresAt                DateTime
+  evidence                 ReportEvidence?
+
+  @@index([status, createdAt])
+  @@index([expiresAt])
+  @@index([reporterSessionReference])
+  @@index([reportedSessionReference])
 }
+
 model ReportEvidence {
- id String @id @default(uuid())
- reportId String @unique
- report Report @relation(fields:[reportId],references:[id],onDelete:Cascade)
- limitedMessageEvidence Json
- createdAt DateTime @default(now())
- expiresAt DateTime
- @@index([expiresAt])
+  id                     String   @id @default(uuid())
+  reportId               String   @unique
+  report                 Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  limitedMessageEvidence Json
+  createdAt              DateTime @default(now())
+  expiresAt              DateTime
+
+  @@index([expiresAt])
 }
+
 model Ban {
- id String @id @default(uuid())
- hashedSessionIdentifier String @unique
- reason String
- createdAt DateTime @default(now())
- expiresAt DateTime
- isActive Boolean @default(true)
- @@index([expiresAt])
+  id                      String   @id @default(uuid())
+  hashedSessionIdentifier String   @unique
+  reason                  String
+  createdAt               DateTime @default(now())
+  expiresAt               DateTime
+  isActive                Boolean  @default(true)
+
+  @@index([expiresAt])
 }
+
 model Admin {
- id String @id @default(uuid())
- email String @unique
- passwordHash String
- createdAt DateTime @default(now())
- lastLoginAt DateTime?
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
 }
+
 model DailyAnalytics {
- id String @id @default(uuid())
- date DateTime @unique @db.Date
- totalSessions Int @default(0)
- totalMatches Int @default(0)
- totalMessages Int @default(0)
- totalReports Int @default(0)
- averageChatDuration Float @default(0)
- completed Int @default(0)
+  id                  String   @id @default(uuid())
+  date                DateTime @unique @db.Date
+  totalSessions       Int      @default(0)
+  totalMatches        Int      @default(0)
+  totalMessages       Int      @default(0)
+  totalReports        Int      @default(0)
+  averageChatDuration Float    @default(0)
+  completed           Int      @default(0)
 }

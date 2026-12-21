@@ -1,1 +1,30 @@
-{"name":"ochena","private":true,"workspaces":["apps/*","packages/*"],"scripts":{"dev":"concurrently -k \"npm run dev -w server\" \"npm run dev -w web\"","start":"concurrently -k \"npm start -w server\" \"npm start -w web\"","build":"npm run db:generate && npm run build -w server && npm run build -w web","lint":"eslint apps packages --max-warnings 0","typecheck":"tsc --noEmit -p apps/server && tsc --noEmit -p apps/web","test":"npm test -w server","test:browser":"playwright test","db:generate":"npm run db:generate -w server","db:migrate":"npm run db:migrate -w server","db:deploy":"npm run db:deploy -w server","admin:create":"npm run admin:create -w server"},"devDependencies":{"@playwright/test":"^1","@types/node":"^24","concurrently":"^9","eslint":"^9","prettier":"^3","typescript":"^5.9","typescript-eslint":"^8"}}
+{
+  "name": "ochena",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w web\"",
+    "start": "concurrently -k \"npm start -w server\" \"npm start -w web\"",
+    "build": "npm run db:generate && npm run build -w server && npm run build -w web",
+    "lint": "eslint apps packages --max-warnings 0",
+    "typecheck": "tsc --noEmit -p apps/server && tsc --noEmit -p apps/web",
+    "test": "npm test -w server",
+    "test:browser": "playwright test",
+    "db:generate": "npm run db:generate -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:deploy": "npm run db:deploy -w server",
+    "admin:create": "npm run admin:create -w server"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1",
+    "@types/node": "^24",
+    "concurrently": "^9",
+    "eslint": "^9",
+    "prettier": "^3",
+    "typescript": "^5.9",
+    "typescript-eslint": "^8"
+  }
+}
