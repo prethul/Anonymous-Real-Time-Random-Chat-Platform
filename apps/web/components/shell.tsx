@@ -98,6 +98,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Made with <Heart size={14} fill="#f47295" stroke="none" /> in
               Bangladesh
             </span>
+            <span>developed by prethul</span>
           </footer>
         )}
         {notice && (
