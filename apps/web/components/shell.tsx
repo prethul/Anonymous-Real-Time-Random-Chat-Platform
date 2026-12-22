@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Languages, Moon, Sun, ShieldCheck, Heart } from "lucide-react";
+import { Languages, Moon, Sun, ShieldCheck } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import { useChat, set, connect } from "../lib/store";
 import { brand, pages } from "../lib/copy";
@@ -94,11 +94,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
             </div>
-            <span>
-              Made with <Heart size={14} fill="#f47295" stroke="none" /> in
-              Bangladesh
-            </span>
-            <span>developed by prethul</span>
+            <span className="developer-credit">Developed by prethul</span>
           </footer>
         )}
         {notice && (
