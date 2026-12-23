@@ -92,3 +92,160 @@ model DailyAnalytics {
   averageChatDuration Float    @default(0)
   completed           Int      @default(0)
 }
+
+model WallUser {
+  id        String         @id @default(uuid())
+  hash      String         @unique
+  name      String
+  avatar    String
+  incoming  Boolean        @default(true)
+  suspended Boolean        @default(false)
+  created   DateTime       @default(now())
+  seen      DateTime       @default(now())
+  entries   WallEntry[]
+  reactions WallReaction[]
+  reports   WallReport[]
+  notices   WallNotice[]
+  sent      WallRoom[]     @relation("sent")
+  received  WallRoom[]     @relation("received")
+  blocks    WallBlock[]    @relation("blocks")
+  blocked   WallBlock[]    @relation("blocked")
+  messages  WallMessage[]
+
+  @@index([seen])
+}
+
+model WallCategory {
+  name    String      @id
+  icon    String
+  enabled Boolean     @default(true)
+  entries WallEntry[]
+}
+
+model WallEntry {
+  id          String         @id @default(uuid())
+  author      String
+  user        WallUser       @relation(fields: [author], references: [id])
+  category    String?
+  topic       WallCategory?  @relation(fields: [category], references: [name])
+  post        String?
+  root        WallEntry?     @relation("thread", fields: [post], references: [id])
+  comments    WallEntry[]    @relation("thread")
+  reply       String?
+  parent      WallEntry?     @relation("reply", fields: [reply], references: [id])
+  replies     WallEntry[]    @relation("reply")
+  body        String
+  fingerprint String
+  removed     Boolean        @default(false)
+  deleted     Boolean        @default(false)
+  created     DateTime       @default(now())
+  updated     DateTime       @updatedAt
+  reactions   WallReaction[]
+  reports     WallReport[]
+  rooms       WallRoom[]
+
+  @@index([post, created, id])
+  @@index([category, created, id])
+  @@index([author, created, id])
+  @@index([author, fingerprint, created])
+  @@index([reply])
+}
+
+model WallReaction {
+  entry   String
+  target  WallEntry @relation(fields: [entry], references: [id])
+  author  String
+  user    WallUser  @relation(fields: [author], references: [id])
+  kind    String
+  created DateTime  @default(now())
+  updated DateTime  @updatedAt
+
+  @@id([entry, author])
+}
+
+model WallBlock {
+  author  String
+  user    WallUser @relation("blocks", fields: [author], references: [id])
+  other   String
+  subject WallUser @relation("blocked", fields: [other], references: [id])
+  created DateTime @default(now())
+
+  @@id([author, other])
+  @@index([other])
+}
+
+model WallReport {
+  id       String       @id @default(uuid())
+  author   String
+  user     WallUser     @relation(fields: [author], references: [id])
+  entry    String?
+  target   WallEntry?   @relation(fields: [entry], references: [id])
+  room     String?
+  chat     WallRoom?    @relation(fields: [room], references: [id])
+  reason   String
+  evidence String
+  created  DateTime     @default(now())
+  resolved Boolean      @default(false)
+  actions  WallAction[]
+
+  @@unique([author, entry])
+  @@unique([author, room])
+  @@index([resolved, created])
+}
+
+model WallAction {
+  id      String      @id @default(uuid())
+  admin   String
+  action  String
+  report  String?
+  target  WallReport? @relation(fields: [report], references: [id])
+  created DateTime    @default(now())
+
+  @@index([created])
+}
+
+model WallNotice {
+  id      String   @id @default(uuid())
+  owner   String
+  user    WallUser @relation(fields: [owner], references: [id])
+  text    String
+  post    String?
+  read    Boolean  @default(false)
+  created DateTime @default(now())
+
+  @@index([owner, created])
+  @@index([owner, read])
+}
+
+model WallRoom {
+  id        String        @id @default(uuid())
+  pair      String?       @unique
+  sender    String
+  recipient String
+  fromUser  WallUser      @relation("sent", fields: [sender], references: [id])
+  toUser    WallUser      @relation("received", fields: [recipient], references: [id])
+  post      String
+  target    WallEntry     @relation(fields: [post], references: [id])
+  state     String        @default("pending")
+  expires   DateTime
+  created   DateTime      @default(now())
+  updated   DateTime      @updatedAt
+  messages  WallMessage[]
+  reports   WallReport[]
+
+  @@index([sender, state])
+  @@index([recipient, state])
+  @@index([expires])
+}
+
+model WallMessage {
+  id      String   @id @default(uuid())
+  room    String
+  chat    WallRoom @relation(fields: [room], references: [id])
+  author  String
+  user    WallUser @relation(fields: [author], references: [id])
+  body    String
+  created DateTime @default(now())
+
+  @@index([room, created])
+}

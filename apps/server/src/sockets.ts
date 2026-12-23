@@ -4,6 +4,7 @@ import { ClientEvents, ServerEvents, schemas, z } from "@ochena/shared";
 import { env, db } from "./config";
 import { Matcher, Visitor } from "./matching";
 import { Limits, moderate } from "./safety";
+import {attachWall} from "./wall"
 import { count, saveReport } from "./storage";
 export function attach(
   io: Server<ClientEvents, ServerEvents>,
@@ -13,6 +14,7 @@ export function attach(
   const online = () => io.emit("users:online", match.stats().online);
   io.on("connection", (socket) => {
     let user: Visitor | undefined;
+attachWall(io,socket,ipLimits,()=>!!user && user.socket===socket && user.expires>Date.now() && user.banned<=Date.now())
     let starting = false,
       joining = false;
     const limits = new Limits();

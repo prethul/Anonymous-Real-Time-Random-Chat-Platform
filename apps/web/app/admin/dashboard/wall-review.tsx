@@ -1,0 +1,36 @@
+"use client"
+import {useState} from "react"
+type Review={
+ stats:Record<string,number>
+ categories:{name:string,enabled:boolean,_count:{entries:number}}[]
+ reports:{id:string,reason:string,resolved:boolean,evidence:string,target:null|{removed:boolean,deleted:boolean,body:string,post:string|null}}[]
+ history:{id:string,created:string,admin:string,action:string,report:string}[]
+}
+export function WallReview({api}:{api:(path:string,method?:string,data?:object)=>Promise<Review>}){
+ const [data,set]=useState<Review>(),[page,go]=useState(1),[error,warn]=useState("")
+ async function load(n=page,body?:object){
+ try{
+ warn("")
+ if(body)await api("wall","POST",body)
+ set(await api("wall?page="+n));go(n)
+ }catch{warn("Could not update moderation. Refresh and retry.")}
+ }
+ return <section className="break-words"><button className="outline" onClick={()=>load()}>Anonymous Wall · {data?"Refresh":"Review"}</button>
+ <p role="alert">{error}</p>
+ {data&&<>
+ <div className="grid grid-cols-2 gap-2">{Object.entries(data.stats).map(([key,n])=><b key={key}>{key} · {n}</b>)}</div>
+ <h2>Wall reports</h2>
+ {data.reports.map(({id,target:t,reason,evidence,resolved})=><section key={id} className="outline p-3 rounded-xl my-3">
+ <b>{t?t.post?"Comment":"Post":"Chat"} · {reason} · {resolved?"Reviewed":"Pending"}</b>
+ <small className="block">{id}</small>
+ <p className="whitespace-pre-wrap">{evidence}</p>
+ {t&&t.body!==evidence&&<p>Current · {t.deleted?"Deleted":t.body}</p>}
+ <div className="flex flex-wrap">{[...(t&&!t.deleted?[t.removed?"restore":"remove"]:[]),"suspend",...(!resolved?["resolve"]:[])].map(action=><button key={action} onClick={()=>{if(confirm(action+" this "+(action==="suspend"?"identity":"item")+"?"))void load(page,{action,id})}}>{action}</button>)}</div></section>)}
+ <h2>Activity log</h2>
+ {data.history.map(h=><p key={h.id}>{new Date(h.created).toLocaleString()} · {h.admin} · {h.action} {h.report}</p>)}
+ <div className="flex"><button disabled={page===1} onClick={()=>load(page-1)}>Previous</button><button disabled={Math.max(data.reports.length,data.history.length)<20} onClick={()=>load(page+1)}>Next</button></div>
+ <h2>Posts by category</h2>
+ {data.categories.map(c=><button key={c.name} onClick={()=>load(page,{action:"category",name:c.name,enabled:!c.enabled})}>{c.name} ({c._count.entries}) · {c.enabled?"Disable":"Enable"}</button>)}
+ <form onSubmit={e=>{e.preventDefault();void load(page,{action:"category",enabled:true,name:new FormData(e.currentTarget).get("name")})}}><input name="name" placeholder="Category name" maxLength={48} required/><button>Add category</button></form>
+ </>}</section>
+}

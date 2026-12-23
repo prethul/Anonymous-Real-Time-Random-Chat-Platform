@@ -43,7 +43,7 @@ export const useChat = create<State>(() => ({
 }));
 export const set = useChat.setState;
 const get = useChat.getState;
-export const socket: Socket<ServerEvents, ClientEvents> = io(
+export const socket: Socket<ServerEvents, ClientEvents & import('@ochena/shared').WallEvents> = io(
   process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000",
   {
     autoConnect: false,

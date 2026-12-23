@@ -21,6 +21,7 @@ const config = z
     RECONNECT_GRACE_SECONDS: num(15).transform((n) => Math.min(n, 15)),
     MATCH_FALLBACK_SECONDS: num(15),
     SESSION_HOURS: num(24),
+ WALL_POST_LIMIT:num(2000).pipe(z.number().max(2000)), WALL_COMMENT_LIMIT:num(500).pipe(z.number().max(1000)),
     MESSAGES_PER_MINUTE: num(40),
     MATCHES_PER_MINUTE: num(10),
     REPORTS_PER_HOUR: num(5),

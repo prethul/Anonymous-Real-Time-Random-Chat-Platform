@@ -1,3 +1,4 @@
+import {wallAdmin} from "./wall-admin"
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { createHmac, randomBytes } from "node:crypto";
@@ -60,7 +61,8 @@ export function admin(m: Matcher) {
     res.locals = { key, email: session.email };
     next();
   });
-  api.post("/logout", (_, res) => {
+  api.use("/wall",wallAdmin)
+api.post("/logout", (_, res) => {
     sessions.delete(res.locals.key);
     res.sendStatus(204);
   });
