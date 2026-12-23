@@ -43,15 +43,15 @@ export const useChat = create<State>(() => ({
 }));
 export const set = useChat.setState;
 const get = useChat.getState;
-export const socket: Socket<ServerEvents, ClientEvents & import('@ochena/shared').WallEvents> = io(
-  process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000",
-  {
-    autoConnect: false,
-    timeout: 10000,
-    transports: ["websocket", "polling"],
-    tryAllTransports: true,
-  },
-);
+export const socket: Socket<
+  ServerEvents,
+  ClientEvents & import("@ochena/shared").WallEvents
+> = io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000", {
+  autoConnect: false,
+  timeout: 10000,
+  transports: ["websocket", "polling"],
+  tryAllTransports: true,
+});
 let noticeTimer: ReturnType<typeof setTimeout>,
   typingTimer: ReturnType<typeof setTimeout>;
 export function toast(notice: string[]) {

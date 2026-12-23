@@ -67,11 +67,13 @@ export const schemas = {
   "chat:report": report,
 };
 export type Selection = z.infer<typeof join>;
-export type WallResult = {data?:unknown,error?:string}
+export type WallResult = { data?: unknown; error?: string };
 export type ClientEvents = {
   [K in keyof typeof schemas]: (data: z.infer<(typeof schemas)[K]>) => void;
 };
-export type WallEvents = {"wall":(payload:unknown,ack:(result:WallResult)=>void)=>void}
+export type WallEvents = {
+  wall: (payload: unknown, ack: (result: WallResult) => void) => void;
+};
 export type Message = {
   id: string;
   room: string;
@@ -117,7 +119,7 @@ export type Failure =
   | "busy";
 type Signal = (room: string) => void;
 export interface ServerEvents {
- "wall:update": (area:"feed"|"inbox"|"room")=>void;
+  "wall:update": (area: "feed" | "inbox" | "room" | "categories") => void;
   "meet:state": (state: Ending) => void;
   "chat:reaction": (data: {
     room: string;

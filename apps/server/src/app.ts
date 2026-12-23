@@ -9,7 +9,7 @@ import { db, env } from "./config";
 import { admin } from "./admin";
 import { Matcher } from "./matching";
 import { attach } from "./sockets";
-import {sweepWall} from "./wall-social"
+import { sweepWall } from "./wall-social";
 import { cleanup } from "./storage";
 import { Limits } from "./safety";
 import proxyaddr from "proxy-addr";
@@ -51,8 +51,8 @@ export function createApp() {
   app.use(rateLimit({ windowMs: 60000, limit: 240 }));
   app.get("/api/stats", (_, res) => res.json({ online: m.stats().online }));
   app.get("/api/interests", (_, res) => res.json(interests));
-  app.set("wallIO",io)
-app.use("/api/admin", admin(m));
+  app.set("wallIO", io);
+  app.use("/api/admin", admin(m));
   const handler: ErrorRequestHandler = (err, _req, res, _next) => {
     const status =
       err instanceof z.ZodError || err.status === 400
@@ -68,7 +68,7 @@ app.use("/api/admin", admin(m));
   app.use(handler);
   const sweep = () => {
     ips.sweep();
-void sweepWall().catch(()=>console.warn("Wall sweep failed"))
+    void sweepWall().catch(() => console.warn("Wall sweep failed"));
     void cleanup().catch(() => console.warn("Retention sweep failed"));
   };
   sweep();

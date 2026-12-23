@@ -1,6 +1,8 @@
 # Strangers Meet
 
-A English-first, text-only stranger chat for adults. No account required. The web app uses Next.js App Router, Tailwind, Motion, Lucide and Zustand. Express and Socket.IO run in a single persistent Node process. Prisma uses PostgreSQL. There are no bots or simulated people.
+See the [Anonymous Wall guide](WALL.md) for guest identities, feed and chat behavior, migrations, testing and preview setup.
+
+An English-first, text-only stranger chat for adults. No account required. The web app uses Next.js App Router, Tailwind, Motion, Lucide and Zustand. Express and Socket.IO run in a single persistent Node process. Prisma uses PostgreSQL. There are no bots or simulated people.
 
 ## Quick start on Windows
 

@@ -2,7 +2,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessagesSquare, Languages, Moon, Sun, ShieldCheck } from "lucide-react";
+import {
+  MessagesSquare,
+  Languages,
+  Moon,
+  Sun,
+  ShieldCheck,
+} from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import { useChat, set, connect } from "../lib/store";
 import { brand, pages } from "../lib/copy";
@@ -72,8 +78,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 {dark ? <Sun /> : <Moon />}
               </button>
-              <Link href="/wall" aria-label="Anonymous Wall" className="wall-link"><MessagesSquare/><span>{en?"Anonymous Wall":"ওয়াল"}</span></Link>
-<Link href="/safety" target="_blank" title={pages.safety[0][i]}>
+              <Link
+                href="/wall"
+                aria-label="Anonymous Wall"
+                className="wall-link"
+              >
+                <MessagesSquare />
+                <span>{en ? "Anonymous Wall" : "ওয়াল"}</span>
+              </Link>
+              <Link href="/safety" target="_blank" title={pages.safety[0][i]}>
                 <ShieldCheck />
                 <span>{pages.safety[0][i]}</span>
               </Link>

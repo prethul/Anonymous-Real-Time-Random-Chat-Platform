@@ -1,5 +1,5 @@
 "use client";
-import {WallReview} from "./wall-review"
+import { WallReview } from "./wall-review";
 import { useEffect, useState } from "react";
 type Report = {
   id: string;
@@ -93,7 +93,8 @@ export default function Dashboard() {
         ))}
       </div>
       <p role="alert">{error}</p>
-      <WallReview api={api}/><h2>Reports</h2>
+      <WallReview api={api} />
+      <h2>Reports</h2>
       {!reports.length && <p>No reports on this page.</p>}
       {reports.map((r) => (
         <button
