@@ -115,6 +115,21 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await enter(b);
     await expect(page.getByText("Stranger", { exact: true })).toBeVisible();
     await sizes("chat");
+    const opener = page.getByRole("button", {
+      name: "What song is on repeat lately?",
+    });
+    await opener.click();
+    await expect(page.getByRole("textbox")).toBeFocused();
+    await expect(page.getByRole("textbox")).toHaveValue(
+      "What song is on repeat lately?",
+    );
+    await expect(b.locator("article")).toHaveCount(0);
+    await expect(b.locator(".typing")).toBeEmpty();
+    await page.getByTitle("Emoji").click();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".emoji button").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTitle("Emoji")).toBeFocused();
     await page.setViewportSize({ width: 360, height: 715 });
     await page.getByRole("textbox").fill("বাংলা hello");
     await expect(b.getByText(/Stranger is typing/)).toBeVisible();

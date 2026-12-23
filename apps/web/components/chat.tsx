@@ -37,6 +37,10 @@ export function Chat({ match }: { match: Match }) {
   const emojiToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!emoji) return;
+    if (!live) {
+      pick(false);
+      return;
+    }
     function outside(e: PointerEvent) {
       if (e.target instanceof Node && !composer.current?.contains(e.target))
         pick(false);
@@ -53,7 +57,7 @@ export function Chat({ match }: { match: Match }) {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [emoji]);
+  }, [emoji, live]);
 
   const t = (bn: string, english: string) => (en ? english : bn);
   const bottom = () => {
@@ -62,7 +66,16 @@ export function Chat({ match }: { match: Match }) {
   };
   useEffect(() => {
     if (!empty && (!below || pending)) bottom();
-  }, [messages, typing, pending, below, empty]);
+  }, [messages, pending, below, empty]);
+  // Keep the latest message in view on keyboard or composer resize, without
+  // moving someone who has scrolled up to read earlier messages.
+  useEffect(() => {
+    const el = list.current;
+    if (!el || empty || below) return;
+    const observer = new ResizeObserver(bottom);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [empty, below]);
   useEffect(() => {
     const el = input.current;
     if (el) {
@@ -296,9 +309,32 @@ export function Chat({ match }: { match: Match }) {
             <ArrowDown />
           </button>
         )}
-        <div className="composer" ref={composer}>
+        <div
+          className="composer"
+          ref={composer}
+          onBlur={(event) => {
+            if (
+              event.relatedTarget &&
+              !event.currentTarget.contains(event.relatedTarget)
+            )
+              pick(false);
+          }}
+        >
+          <button
+            ref={emojiToggle}
+            aria-expanded={emoji}
+            title={t("ইমোজি", "Emoji")}
+            disabled={!live}
+            onClick={() => pick(!emoji)}
+          >
+            <Smile />
+          </button>
           {emoji && live && (
-            <div className="emoji">
+            <div
+              className="emoji"
+              role="group"
+              aria-label={t("ইমোজি বেছে নিন", "Choose an emoji")}
+            >
               {Array.from("😊😅😂😍🥲😎🤔😄😭👍👋💜").map((e) => (
                 <button
                   key={e}
@@ -313,18 +349,11 @@ export function Chat({ match }: { match: Match }) {
               ))}
             </div>
           )}
-          <button
-            ref={emojiToggle}
-            aria-expanded={emoji}
-            title={t("ইমোজি", "Emoji")}
-            disabled={!live}
-            onClick={() => pick(!emoji)}
-          >
-            <Smile />
-          </button>
           <textarea
             ref={input}
             aria-label={t("বার্তা", "Message")}
+            onFocus={() => pick(false)}
+            autoComplete="off"
             enterKeyHint="send"
             dir="auto"
             value={text}
@@ -412,6 +441,7 @@ export function Chat({ match }: { match: Match }) {
               <textarea
                 name="description"
                 maxLength={500}
+                aria-label={t("বিবরণ (ঐচ্ছিক)", "Details (optional)")}
                 placeholder={t("বিবরণ (ঐচ্ছিক)", "Details (optional)")}
               />
               <button className="danger" disabled={!ready}>

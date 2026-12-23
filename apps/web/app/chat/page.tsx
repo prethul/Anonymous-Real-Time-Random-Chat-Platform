@@ -37,8 +37,12 @@ export default function Conversation() {
           <Tea />
           <h2 role="status">
             {en
-              ? "Looking for someone to chat with…"
-              : "কথা বলার জন্য কাউকে খুঁজছি…"}
+              ? ready
+                ? "Looking for someone to chat with…"
+                : "Reconnecting…"
+              : ready
+                ? "কথা বলার জন্য কাউকে খুঁজছি…"
+                : "আবার সংযোগ হচ্ছে…"}
           </h2>
           <Timer since={since} />
           <div className="chips justify-center">
@@ -47,13 +51,17 @@ export default function Conversation() {
             ))}
           </div>
           <p>
-            {random
+            {!ready
               ? en
-                ? "Still looking. We’ve widened the search beyond your interests."
-                : "আরেকটু অপেক্ষা করুন। এখন সব আগ্রহের মানুষদের মধ্যে খুঁজছি।"
-              : en
-                ? "Take a moment. You can cancel anytime."
-                : "একটু অপেক্ষা করুন। চাইলে যেকোনো সময় থামতে পারেন।"}
+                ? "You’re offline for the moment."
+                : "আপাতত সংযোগ নেই।"
+              : random
+                ? en
+                  ? "Still looking. We’re trying other interests too."
+                  : "আরেকটু অপেক্ষা করুন। এখন সব আগ্রহের মানুষদের মধ্যে খুঁজছি।"
+                : en
+                  ? "Take a moment. You can cancel anytime."
+                  : "একটু অপেক্ষা করুন। চাইলে যেকোনো সময় থামতে পারেন।"}
           </p>
           <button
             className="outline"
