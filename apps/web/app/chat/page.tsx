@@ -1,6 +1,7 @@
 "use client";
 import { Tea } from "../../components/hello";
 import "./chat.css";
+import "./wallpaper.css";
 import { Timer } from "../../components/timer";
 import { motion } from "motion/react";
 import { interests } from "@ochena/shared";

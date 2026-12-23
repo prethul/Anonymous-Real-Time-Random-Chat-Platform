@@ -1,0 +1,211 @@
+.message-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+}
+.message-stage .messages {
+  min-width: 0;
+}
+.chat-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+.chat-wallpaper > div {
+  position: absolute;
+  inset: -22px;
+  background: center / cover no-repeat;
+}
+.chat-wallpaper [data-theme-id="cozy"] {
+  background-size: 440px;
+  background-repeat: repeat;
+}
+.chat-wallpaper:not(:empty)
+  + .messages
+  :is(.thread-start, .hello, .react-heart) {
+  background-color: var(--paper);
+  box-shadow: 0 0 0 5px var(--paper);
+}
+.chat-wallpaper:not(:empty) + .messages :is(.thread-start, .hello) {
+  width: fit-content;
+  border-radius: 24px;
+}
+.chat-wallpaper:not(:empty) + .messages .hello {
+  padding-inline: 12px;
+}
+.wallpaper-trigger {
+  color: var(--muted);
+  padding: 9px;
+}
+.wallpaper-picker {
+  width: min(384px, 96vw);
+  margin: auto max(20px, calc(50vw - 500px)) auto auto;
+  padding: 0;
+  overflow: auto;
+  scroll-padding-bottom: 82px;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 54px #18132b33;
+}
+.wallpaper-picker::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.wallpaper-picker > div {
+  padding: 18px 20px 0;
+}
+.wallpaper-picker h2 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.wallpaper-picker p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 3px 0 16px;
+}
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.wallpaper-grid button {
+  padding: 0;
+  gap: 5px;
+  flex-direction: column;
+  font-size: 13px;
+}
+.wallpaper-grid span {
+  position: relative;
+  width: 100%;
+  height: clamp(56px, 10dvh, 86px);
+  background: var(--paper) center / cover;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px var(--stroke);
+}
+.wallpaper-grid [aria-pressed="true"] {
+  color: var(--accent);
+}
+.wallpaper-grid [aria-pressed="true"] span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wallpaper-grid span svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px;
+  background: #664a9e;
+  color: white;
+  border-radius: 50%;
+}
+.wallpaper-grid button:nth-last-child(2) {
+  flex-direction: row;
+  justify-content: start;
+}
+.wallpaper-grid button:nth-last-child(2) span {
+  width: 50px;
+  height: 34px;
+}
+.wallpaper-grid .wallpaper-reset {
+  flex-direction: row;
+  color: var(--accent);
+}
+.wallpaper-picker fieldset {
+  border-top: 1px solid var(--stroke);
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.wallpaper-picker fieldset:disabled {
+  opacity: 0.55;
+}
+.wallpaper-picker label {
+  display: grid;
+  grid-template-columns: 74px 1fr 42px;
+  font-size: 13px;
+  margin: 0;
+}
+.wallpaper-picker label span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wallpaper-picker input[type="range"] {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  height: 34px;
+  accent-color: var(--accent);
+}
+.wallpaper-picker fieldset button {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--accent);
+}
+.wallpaper-actions {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 max(15px, env(safe-area-inset-bottom));
+  background: var(--card);
+}
+.wallpaper-actions button {
+  font-size: 14px;
+}
+.conversation .wallpaper-actions button:last-child {
+  flex: 1;
+  color: white;
+  background: #664a9e;
+}
+.conversation .wallpaper-actions button:last-child:hover:not(:disabled) {
+  background: #553889;
+}
+@media (max-width: 720px) {
+  .wallpaper-picker {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 65dvh;
+    border-radius: 24px 24px 0 0;
+  }
+  .wallpaper-picker > div {
+    max-width: 450px;
+    margin: auto;
+    padding-top: 14px;
+  }
+}
+@media (max-width: 380px), (min-width: 721px) and (max-width: 910px) {
+  .chathead {
+    gap: 3px;
+  }
+  .chathead .actions button {
+    padding-inline: 5px;
+    margin-inline: 0;
+  }
+  .chathead .sound-panel {
+    right: -42px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wallpaper-trigger svg {
+    transition: transform 0.2s;
+  }
+  .wallpaper-trigger:hover svg {
+    transform: rotate(-12deg);
+  }
+  .wallpaper-trigger:active svg {
+    transform: scale(0.88);
+  }
+  .wallpaper-picker[open] {
+    animation: picker-in 0.28s ease-out;
+  }
+  @keyframes picker-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}

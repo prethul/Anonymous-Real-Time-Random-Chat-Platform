@@ -21,6 +21,7 @@ import { bnReasons } from "../lib/copy";
 import { Modal } from "./home";
 import { Timer } from "./timer";
 import { SoundControls } from "./sound-controls";
+import { ChatWallpaperLayer, ChatWallpaperPicker } from "./chat-wallpaper";
 
 export function Chat({ match }: { match: Match }) {
   const { ready, en, typing, messages, pending, failed, retention } = useChat();
@@ -145,6 +146,7 @@ export function Chat({ match }: { match: Match }) {
           </div>
         </div>
         <SoundControls en={en} />
+        <ChatWallpaperPicker en={en} />
         <div className="actions">
           <button disabled={!ready} onClick={() => show("report")}>
             <Flag />
@@ -184,110 +186,119 @@ export function Chat({ match }: { match: Match }) {
           )}
         </motion.div>
       )}
-      <div
-        className={empty ? "messages just-met" : "messages"}
-        role="log"
-        aria-label={t("কথোপকথন", "Conversation")}
-        tabIndex={0}
-        ref={list}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          more(el.scrollHeight - el.scrollTop - el.clientHeight > 90);
-        }}
-      >
-        <Hello
-          common={common}
-          en={en}
-          reunited={match.reunited}
-          empty={empty}
-          canSuggest={!text && live}
-          choose={(line) => {
-            edit(line);
-            pick(false);
-            input.current?.focus();
+      <div className="message-stage">
+        <ChatWallpaperLayer />
+        <div
+          className={empty ? "messages just-met" : "messages"}
+          role="log"
+          aria-label={t("কথোপকথন", "Conversation")}
+          tabIndex={0}
+          ref={list}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            more(el.scrollHeight - el.scrollTop - el.clientHeight > 90);
           }}
-        />
-        {messages.map((m, index) => (
-          <motion.article
-            key={m.id}
-            initial={{ opacity: 0, y: 3 }}
-            transition={{ duration: 0.16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={m.mine ? "mine" : "theirs"}
-            data-grouped={
-              index > 0 &&
-              messages[index - 1].mine === m.mine &&
-              m.time - messages[index - 1].time < 120000
-            }
-          >
-            <span className="sr-only">
-              {m.mine ? t("আপনি", "You") : t("অচেনা মানুষ", "Stranger")} ·{" "}
-            </span>
-            <span dir="auto">{m.text}</span>
-            <small>
-              {!m.mine && index >= messages.length - 50 ? (
-                <button
-                  className="react-heart"
-                  aria-label={t("হার্ট দিন", "React with heart")}
-                  aria-pressed={!!m.reacted}
-                  disabled={!live}
-                  onClick={() =>
-                    socket.emit("chat:react", {
-                      room,
-                      id: m.id,
-                      active: !m.reacted,
-                    })
-                  }
-                >
-                  <Heart size={16} fill={m.reacted ? "currentColor" : "none"} />
-                </button>
-              ) : (
-                m.reacted && (
-                  <Heart
-                    size={15}
-                    fill="currentColor"
-                    aria-label={t("হার্ট", "Heart reaction")}
-                  />
-                )
-              )}
-              {new Date(m.time).toLocaleTimeString(en ? "en-GB" : "bn-BD", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-              {m.mine &&
-                (m.delivered ? (
-                  <CheckCheck size={15} aria-label={t("পৌঁছেছে", "Delivered")} />
+        >
+          <Hello
+            common={common}
+            en={en}
+            reunited={match.reunited}
+            empty={empty}
+            canSuggest={!text && live}
+            choose={(line) => {
+              edit(line);
+              pick(false);
+              input.current?.focus();
+            }}
+          />
+          {messages.map((m, index) => (
+            <motion.article
+              key={m.id}
+              initial={{ opacity: 0, y: 3 }}
+              transition={{ duration: 0.16 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={m.mine ? "mine" : "theirs"}
+              data-grouped={
+                index > 0 &&
+                messages[index - 1].mine === m.mine &&
+                m.time - messages[index - 1].time < 120000
+              }
+            >
+              <span className="sr-only">
+                {m.mine ? t("আপনি", "You") : t("অচেনা মানুষ", "Stranger")} ·{" "}
+              </span>
+              <span dir="auto">{m.text}</span>
+              <small>
+                {!m.mine && index >= messages.length - 50 ? (
+                  <button
+                    className="react-heart"
+                    aria-label={t("হার্ট দিন", "React with heart")}
+                    aria-pressed={!!m.reacted}
+                    disabled={!live}
+                    onClick={() =>
+                      socket.emit("chat:react", {
+                        room,
+                        id: m.id,
+                        active: !m.reacted,
+                      })
+                    }
+                  >
+                    <Heart
+                      size={16}
+                      fill={m.reacted ? "currentColor" : "none"}
+                    />
+                  </button>
                 ) : (
-                  <Check
-                    size={14}
-                    aria-label={t("সার্ভারে পৌঁছেছে", "Server received")}
-                  />
-                ))}
-            </small>
-          </motion.article>
-        ))}
-        {pending && (
-          <article className="mine">
-            {pending.text}
-            {failed ? (
-              <div className="flex">
-                <button disabled={!live} onClick={() => send(pending)}>
-                  {t("আবার পাঠান", "Retry")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!text) edit(pending.text);
-                    set({ pending: undefined });
-                  }}
-                >
-                  {text ? t("বাদ দিন", "Discard") : t("সম্পাদনা", "Edit")}
-                </button>
-              </div>
-            ) : (
-              <small>{t("পাঠানো হচ্ছে…", "Sending…")}</small>
-            )}
-          </article>
-        )}
+                  m.reacted && (
+                    <Heart
+                      size={15}
+                      fill="currentColor"
+                      aria-label={t("হার্ট", "Heart reaction")}
+                    />
+                  )
+                )}
+                {new Date(m.time).toLocaleTimeString(en ? "en-GB" : "bn-BD", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                {m.mine &&
+                  (m.delivered ? (
+                    <CheckCheck
+                      size={15}
+                      aria-label={t("পৌঁছেছে", "Delivered")}
+                    />
+                  ) : (
+                    <Check
+                      size={14}
+                      aria-label={t("সার্ভারে পৌঁছেছে", "Server received")}
+                    />
+                  ))}
+              </small>
+            </motion.article>
+          ))}
+          {pending && (
+            <article className="mine">
+              {pending.text}
+              {failed ? (
+                <div className="flex">
+                  <button disabled={!live} onClick={() => send(pending)}>
+                    {t("আবার পাঠান", "Retry")}
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!text) edit(pending.text);
+                      set({ pending: undefined });
+                    }}
+                  >
+                    {text ? t("বাদ দিন", "Discard") : t("সম্পাদনা", "Edit")}
+                  </button>
+                </div>
+              ) : (
+                <small>{t("পাঠানো হচ্ছে…", "Sending…")}</small>
+              )}
+            </article>
+          )}
+        </div>
       </div>
       <div className="compose-area">
         <div role="status" className="typing">
