@@ -1,5 +1,7 @@
 "use client";
 import { ArrowRight, ShieldCheck, X } from "lucide-react";
+import Link from "next/link";
+import { MessagesSquare } from "lucide-react";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
 import { motion } from "motion/react";
@@ -16,6 +18,8 @@ export function Modal({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const notice = useChat((s) => s.notice);
+  const english = useChat((s) => s.en);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -33,6 +37,11 @@ export function Modal({
           <X />
         </button>
         {children}
+        {notice && (
+          <div className="modal-feedback" role="status">
+            {notice[+english]}
+          </div>
+        )}
       </motion.div>
     </dialog>
   );
@@ -72,6 +81,18 @@ export function Home() {
           {active ? (en ? "Return to chat" : "চ্যাটে ফিরুন") : brand.cta[i]}
           <ArrowRight size={22} />
         </motion.button>
+        <Link className="wall-entry" href="/wall">
+          <MessagesSquare />
+          <span>
+            <strong>{en ? "Anonymous Wall" : "অ্যানোনিমাস ওয়াল"}</strong>
+            <small>
+              {en
+                ? "Read stories, share a thought, join in"
+                : "গল্প পড়ুন, মনের কথা লিখুন"}
+            </small>
+          </span>
+          <ArrowRight size={19} />
+        </Link>
         <div className="trust-line">
           <ShieldCheck size={17} />
           {en ? "Anonymous chat" : "পরিচয় গোপন"}

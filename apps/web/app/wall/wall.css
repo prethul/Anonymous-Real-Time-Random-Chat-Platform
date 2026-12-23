@@ -1,0 +1,377 @@
+.wall {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 660px) 225px;
+  width: min(94%, 1140px);
+  justify-content: center;
+  gap: 26px;
+  margin: 25px auto auto;
+  text-align: left;
+  align-items: start;
+  padding-bottom: 72px;
+}
+.wall aside {
+  position: sticky;
+  top: 24px;
+}
+.wall h1 {
+  font-size: 31px;
+  letter-spacing: -1.4px;
+  font-weight: 760;
+  line-height: 1.1;
+  margin: 10px 0 28px;
+}
+.wall h3 {
+  font-weight: 680;
+  font-size: 18px;
+  margin-top: 12px;
+}
+.wall-tabs {
+  display: grid;
+  gap: 5px;
+}
+.wall-tabs button {
+  justify-content: start;
+  gap: 12px;
+}
+.wall [aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--wash);
+}
+.wall-back {
+  display: block;
+  margin: 22px 12px;
+  color: var(--muted);
+}
+.wall-card {
+  background: color-mix(in srgb, var(--card) 93%, transparent);
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 9px 34px #31176008;
+  margin-bottom: 16px;
+  transition: background 0.35s;
+}
+.wall-guide {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.wall-guide p {
+  margin: 12px 0;
+}
+.wall-guide :is(svg, a) {
+  color: var(--accent);
+}
+.wall-row,
+.wall-scroll {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wall-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 5px 3px 11px;
+  margin-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stroke) transparent;
+}
+.wall-scroll button,
+.wall-badge,
+.wall-editor select {
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 20px;
+  font-size: 13px;
+  padding: 9px 13px;
+}
+.wall-badge {
+  color: var(--accent);
+  padding: 4px 10px;
+  background: var(--soft);
+  border: none;
+  white-space: normal;
+}
+.wall-editor select {
+  max-width: 55%;
+  min-height: 42px;
+}
+.wall-avatar {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(130deg, var(--wash), var(--blue));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 25px;
+}
+.wall small,
+.wall-actions,
+.wall blockquote {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wall .wall-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: 17px;
+  margin: 16px 0;
+  color: var(--ink);
+}
+.wall blockquote {
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-inline-start: 3px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+.wall textarea {
+  font-size: 16px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.wall-editor .primary {
+  min-height: 42px;
+  padding: 10px 18px;
+}
+.feelings,
+.wall-actions {
+  gap: 2px;
+}
+.feelings button {
+  width: 42px;
+  font-size: 19px;
+  padding: 4px;
+}
+.feelings small {
+  margin-left: auto;
+}
+.wall-actions,
+.wall-comment {
+  border-top: 1px solid var(--stroke);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.wall-actions button {
+  font-size: 14px;
+  padding: 6px 9px;
+}
+.wall-actions svg {
+  width: 17px;
+}
+.wall dialog {
+  width: min(96%, 590px);
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.wall dialog h2 {
+  margin-bottom: 18px;
+}
+.wall-skeleton {
+  min-height: 160px;
+  background: linear-gradient(105deg, var(--card), var(--soft), var(--card));
+  background-size: 220%;
+  animation: wall-load 1.4s infinite alternate;
+}
+@keyframes wall-load {
+  to {
+    background-position: 100%;
+  }
+}
+@media (max-width: 1030px) {
+  .wall {
+    grid-template-columns: 175px minmax(0, 660px);
+  }
+  .wall .wall-guide {
+    grid-column: 2;
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .wall {
+    display: block;
+    margin-top: 0;
+    padding-bottom: 30px;
+  }
+  .wall aside {
+    position: static;
+  }
+  .wall h1 {
+    font-size: 24px;
+    display: inline-block;
+    margin: 6px 0 20px;
+  }
+  .wall h1 br {
+    display: none;
+  }
+  .wall h1 em {
+    margin-left: 5px;
+  }
+  .wall-back {
+    float: right;
+    font-size: 13px;
+    margin: 11px 0;
+  }
+  .wall-tabs {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: flex;
+    background: var(--card);
+    border-top: 1px solid var(--stroke);
+    justify-content: space-around;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  .wall-tabs button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px;
+    flex: 1;
+  }
+  .shell:has(.wall) footer {
+    margin-bottom: 84px;
+  }
+  .wall-card,
+  .wall dialog {
+    padding: 15px;
+    border-radius: 18px;
+  }
+  .wall-actions button {
+    font-size: 12px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .wall-editor select {
+    max-width: 48%;
+    padding: 6px;
+  }
+  .wall-editor .primary {
+    padding: 8px 12px;
+  }
+  .wall-row {
+    gap: 5px;
+  }
+  .feelings,
+  .wall-actions {
+    gap: 0;
+  }
+  .feelings small {
+    font-size: 12px;
+  }
+  .wall-badge {
+    order: 3;
+  }
+  .wall dialog {
+    margin-bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-skeleton {
+    animation: none;
+  }
+}
+.wall .modal-feedback {
+  position: sticky;
+  bottom: 0;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 14px;
+}
+.wall-messages {
+  max-height: 40dvh;
+  overflow-y: auto;
+  min-height: 110px;
+}
+.wall-messages p {
+  padding: 10px 14px;
+  background: var(--bg);
+  width: fit-content;
+  max-width: 85%;
+  border-radius: 16px;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.wall-messages .mine {
+  margin-left: auto;
+  background: var(--soft);
+}
+.wall-tabs button {
+  position: relative;
+}
+.wall-tabs b {
+  position: absolute;
+  right: 5px;
+  top: 2px;
+  background: #753ce4;
+  color: white;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 20px;
+}
+.wall-editor select {
+  width: auto;
+  margin: 0;
+}
+.wall-tip {
+  display: block;
+  margin-top: 12px;
+}
+.wall-messages p {
+  color: var(--ink);
+}
+.wall-byline strong {
+  font-size: 15px;
+}
+.wall .wall-byline small {
+  font-size: 12px;
+}
+.wall .wall-comment {
+  overflow-wrap: anywhere;
+}
+.wall [aria-pressed="true"] svg {
+  stroke-width: 2.4;
+}
+@media (max-width: 520px) {
+  .wall-byline {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: 9px;
+    row-gap: 2px;
+  }
+  .wall-byline button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .wall-byline .wall-badge {
+    grid-column: 2/4;
+    justify-self: start;
+  }
+  .wall-editor select {
+    font-size: 12px;
+    max-width: 49%;
+  }
+  .wall .wall-tip {
+    font-size: 12px;
+  }
+  .wall .wall-editor small {
+    font-size: 12px;
+  }
+  .wall .wall-actions button {
+    min-height: 44px;
+  }
+  .shell:has(.wall) .toast {
+    bottom: 90px;
+  }
+}

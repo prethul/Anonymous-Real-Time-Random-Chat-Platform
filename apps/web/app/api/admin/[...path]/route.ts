@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 type Context = { params: Promise<{ path: string[] }> };
 async function proxy(req: NextRequest, ctx: Context) {
   const path = (await ctx.params).path.join("/");
-  if (!/^(login|logout|me|stats|reports|bans)(\/[a-f0-9-]{36})?$/.test(path))
+  if (!/^(login|logout|me|wall|stats|reports|bans)(\/[a-f0-9-]{36})?$/.test(path))
     return new Response(null, { status: 404 });
   const origin = req.headers.get("origin"),
     secure = process.env.NODE_ENV === "production";

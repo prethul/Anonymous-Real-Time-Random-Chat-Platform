@@ -11,7 +11,7 @@ This is a guide for the operator. No provider account or external deployment is 
 ## 2. Create a Supabase PostgreSQL database
 
 1. Create a Supabase project. Choose a region and store its database password securely. Under Connect, select a Postgres connection string. URL-encode special password characters. These URLs are server secrets, distinct from frontend API keys.
-2. Use an isolated database/project for Strangers Meet. Disable the Data API if unused or exclude the application schema from exposed schemas. The migration enables RLS and revokes table privileges from PUBLIC, anon and authenticated. Verify the Data API cannot read these six tables. Never publish a service-role key. See [Supabase Data API controls](https://supabase.com/docs/guides/api/securing-your-api).
+2. Use an isolated database/project for Strangers Meet. Disable the Data API if unused or exclude the application schema from exposed schemas. The migration enables RLS and revokes table privileges from PUBLIC, anon and authenticated. Verify the Data API cannot read the original tables or the ten [Anonymous Wall tables](WALL.md). Never publish a service-role key. See [Supabase Data API controls](https://supabase.com/docs/guides/api/securing-your-api).
 3. For the persistent backend, use a direct connection on port 5432 with IPv6 connectivity, or the shared **session** pooler on 5432 for IPv4. Copy the exact hostname, port, username and database shown for your project. A pooler username includes the project reference. Use TLS. Example shapes from the [connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Prisma guide](https://supabase.com/docs/guides/database/prisma) follow.
 
 ```dotenv
