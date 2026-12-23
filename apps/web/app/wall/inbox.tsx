@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../components/home";
 import { socket } from "../../lib/store";
+import { playSound } from "../../lib/sound";
 import { call, problem } from "./client";
 type Room = {
   name: string;
@@ -33,12 +34,25 @@ export function useInbox(enabled: boolean) {
     let current = true,
       n = 0,
       timer: ReturnType<typeof setTimeout>;
-    function load() {
+    let previous: Set<string> | undefined;
+    function load(live = false) {
       const request = ++n;
       call<InboxData>({ op: "inbox" }).then(
         (d) => {
           if (!current || request !== n) return;
           set(d);
+          // The server sends an inbox invalidation, then newest-first notices.
+          if (live && previous) {
+            for (const notice of d.notices) {
+              if (previous.has(notice.id)) break;
+              if (notice.read || !notice.post) continue;
+              if (notice.text.includes(" reacted to your post · "))
+                playSound("reaction", notice.id);
+              else if (notice.text.endsWith(" commented on your post."))
+                playSound("comment", notice.id);
+            }
+          }
+          previous = new Set(d.notices.map((notice) => notice.id));
           warn("");
           clearTimeout(timer);
           if (d.rooms.length)
@@ -58,7 +72,7 @@ export function useInbox(enabled: boolean) {
       );
     }
     function event(area: string) {
-      if (area === "inbox") load();
+      if (area === "inbox") load(true);
     }
     socket.on("wall:update", event);
     load();

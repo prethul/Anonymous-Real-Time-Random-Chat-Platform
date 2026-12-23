@@ -20,6 +20,7 @@ import { Hello } from "./hello";
 import { bnReasons } from "../lib/copy";
 import { Modal } from "./home";
 import { Timer } from "./timer";
+import { SoundControls } from "./sound-controls";
 
 export function Chat({ match }: { match: Match }) {
   const { ready, en, typing, messages, pending, failed, retention } = useChat();
@@ -143,6 +144,7 @@ export function Chat({ match }: { match: Match }) {
             </small>
           </div>
         </div>
+        <SoundControls en={en} />
         <div className="actions">
           <button disabled={!ready} onClick={() => show("report")}>
             <Flag />

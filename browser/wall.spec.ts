@@ -7,6 +7,14 @@ test("Wall persists across reload, adapts to mobile and syncs two guests", async
     new URL(process.env.DATABASE_URL!).hostname,
   );
   const b = await browser.newPage();
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      sessionStorage.tones = Number(sessionStorage.tones || 0) + 1;
+      start.call(this, when);
+    };
+  });
+  const tones = () => page.evaluate(() => Number(sessionStorage.tones || 0));
   try {
     await page.goto("/");
     await page.locator(".wall-entry").click();
@@ -27,10 +35,12 @@ test("Wall persists across reload, adapts to mobile and syncs two guests", async
     await expect(
       page.locator("article").filter({ hasText: text }),
     ).toContainText("1 reaction");
+    await expect.poll(tones).toBe(1);
     await card.getByText("0 comments").click();
     await b.getByLabel("Comment", { exact: true }).fill("চমৎকার");
     await b.getByRole("button", { name: "Send", exact: true }).click();
     await expect(b.getByText("চমৎকার")).toBeVisible();
+    await expect.poll(tones).toBe(3);
     await b.keyboard.press("Escape");
     await page.getByTitle("Theme").click();
     await page.waitForTimeout(450);

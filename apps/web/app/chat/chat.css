@@ -133,6 +133,75 @@
 .online-text {
   color: var(--teal);
 }
+.sound-controls {
+  display: flex;
+  position: relative;
+  margin-left: auto;
+  color: var(--muted);
+}
+.sound-controls > button {
+  padding: 6px;
+  min-width: 32px;
+}
+.sound-controls > button:first-child {
+  min-width: 40px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sound-controls > button:first-child svg {
+    animation: speaker-in 180ms ease-out;
+  }
+}
+@keyframes speaker-in {
+  from {
+    transform: scale(0.8) rotate(-10deg);
+  }
+}
+.sound-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 4;
+  width: min(264px, 90vw);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  padding: 14px 18px;
+  background: var(--incoming);
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  box-shadow: 0 10px 36px #25173622;
+  font-size: 14px;
+}
+.sound-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin: 0;
+  cursor: pointer;
+}
+.sound-panel input[type="range"] {
+  margin: 0 0 6px;
+  padding: 0;
+  height: 26px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.sound-panel button {
+  margin-top: 10px;
+  width: 100%;
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (min-width: 721px) and (max-width: 840px) {
+  .chathead .actions button {
+    padding-inline: 7px;
+    margin-inline: 0;
+  }
+  .sound-panel {
+    right: -80px;
+  }
+}
 .actions {
   gap: 4px;
 }

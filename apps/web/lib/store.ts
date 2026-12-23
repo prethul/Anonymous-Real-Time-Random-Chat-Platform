@@ -11,6 +11,7 @@ import type {
   Failure,
 } from "@ochena/shared";
 import { errors } from "./copy";
+import { playSound, startSound } from "./sound";
 type State = {
   ending?: Ending & { deadline: number };
   en: boolean;
@@ -54,10 +55,10 @@ export const socket: Socket<
 });
 let noticeTimer: ReturnType<typeof setTimeout>,
   typingTimer: ReturnType<typeof setTimeout>;
-export function toast(notice: string[]) {
+export function toast(notice: string[], duration = 4200) {
   set({ notice });
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => set({ notice: undefined }), 4200);
+  noticeTimer = setTimeout(() => set({ notice: undefined }), duration);
 }
 export function send(m: Message) {
   if (
@@ -83,6 +84,9 @@ const reset = {
   failed: false,
 };
 export function connect() {
+  const stopSound = startSound();
+  let resuming = false;
+  let departures = 0;
   set({ en: localStorage.lang !== "bn", dark: localStorage.theme === "dark" });
   function fresh() {
     sessionStorage.removeItem("token");
@@ -105,6 +109,7 @@ export function connect() {
   socket.on(
     "session:ready",
     ({ token, selection, retention, active, ended }) => {
+      resuming = !!active;
       const searching =
         sessionStorage.token === token && sessionStorage.searching === "yes";
       sessionStorage.token = token;
@@ -131,6 +136,9 @@ export function connect() {
     set({ ...reset, stage: "home" });
   });
   socket.on("match:found", (match) => {
+    if (!resuming) playSound("connected", match.room);
+    resuming = false;
+    departures = 0;
     delete sessionStorage.searching;
     set({
       ...reset,
@@ -178,12 +186,16 @@ export function connect() {
       });
   });
   socket.on("chat:ended", (room, reason) => {
-    if (get().match?.room === room)
+    const match = get().match;
+    if (match?.room === room) {
+      if (reason === "stranger-left" && !match.away)
+        playSound("disconnected", room + "/" + departures);
       set({
         ...reset,
         stage: "ended",
         strangerLeft: reason === "stranger-left",
       });
+    }
   });
   socket.on("report:success", () =>
     toast(["রিপোর্ট জমা হয়েছে।", "Report submitted."]),
@@ -196,8 +208,10 @@ export function connect() {
         socket.emit("chat:received", { room: m.room, ids: [m.id] });
       if (m.nonce && m.nonce === s.pending?.nonce)
         set({ pending: undefined, failed: false });
-      if (!s.messages.some((old) => old.id === m.id))
+      if (!s.messages.some((old) => old.id === m.id)) {
         set({ messages: [...s.messages.slice(-149), m] });
+        if (event === "chat:message" && !m.mine) playSound("incoming", m.id);
+      }
     });
   socket.on("stranger:typing", (room) => {
     if (get().match?.room !== room) return;
@@ -214,11 +228,14 @@ export function connect() {
   ] as const)
     socket.on(event, (room) => {
       const match = get().match;
-      if (match?.room === room)
+      if (match?.room === room) {
+        if (event === "stranger:disconnected" && !match.away)
+          playSound("disconnected", room + "/" + departures++);
         set({
           match: { ...match, away: event === "stranger:disconnected" },
           typing: false,
         });
+      }
     });
   socket.on("error:message", (code: Failure) => {
     if (code === "busy" && !get().ready) {
@@ -230,6 +247,7 @@ export function connect() {
   });
   socket.connect();
   return () => {
+    stopSound();
     socket.removeAllListeners();
     socket.disconnect();
     clearTimeout(typingTimer);
