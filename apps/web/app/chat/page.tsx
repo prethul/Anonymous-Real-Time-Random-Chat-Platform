@@ -1,4 +1,6 @@
 "use client";
+import { Tea } from "../../components/hello";
+import "./chat.css";
 import { Timer } from "../../components/timer";
 import { motion } from "motion/react";
 import { interests } from "@ochena/shared";
@@ -32,13 +34,11 @@ export default function Conversation() {
     >
       {stage === "search" ? (
         <>
-          <div className="radar">
-            <span />
-          </div>
-          <h2>
+          <Tea />
+          <h2 role="status">
             {en
-              ? "Finding someone for you…"
-              : "আপনার জন্য একজন অচেনা মানুষ খুঁজছি…"}
+              ? "Looking for someone to chat with…"
+              : "কথা বলার জন্য কাউকে খুঁজছি…"}
           </h2>
           <Timer since={since} />
           <div className="chips justify-center">
@@ -49,10 +49,10 @@ export default function Conversation() {
           <p>
             {random
               ? en
-                ? "Still looking. Now searching across all interests."
+                ? "Still looking. We’ve widened the search beyond your interests."
                 : "আরেকটু অপেক্ষা করুন। এখন সব আগ্রহের মানুষদের মধ্যে খুঁজছি।"
               : en
-                ? "Hang tight. You can cancel anytime."
+                ? "Take a moment. You can cancel anytime."
                 : "একটু অপেক্ষা করুন। চাইলে যেকোনো সময় থামতে পারেন।"}
           </p>
           <button

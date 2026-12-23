@@ -255,7 +255,7 @@ test("private keepsake, both export sizes, sharing and refresh during mutual con
   await page.reload();
   await expect(page.getByText("Cancel Request")).toBeVisible();
   await b.getByText("Meet Again", { exact: true }).click();
-  await expect(page.getByText(/Some connections deserve/)).toBeVisible();
+  await expect(page.getByText(/Good to see you both again/)).toBeVisible();
   await expect(page.locator("article")).toHaveCount(0);
   await b.getByRole("button", { name: "Leave" }).click();
   await page.getByText("Meet Again", { exact: true }).click();

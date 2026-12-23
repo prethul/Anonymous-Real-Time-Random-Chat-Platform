@@ -77,9 +77,6 @@ button,
 .online,
 footer div,
 footer span,
-.actions,
-.composer,
-.chathead,
 .chips,
 label {
   display: flex;
@@ -100,8 +97,7 @@ button {
   font-size: 15px;
   font-weight: 550;
 }
-nav svg,
-.actions svg {
+nav svg {
   width: 19px;
   height: 19px;
 }
@@ -208,7 +204,6 @@ footer .developer-credit {
 }
 dialog,
 .panel,
-.conversation,
 .toast,
 .emoji {
   border: 1px solid var(--stroke);
@@ -290,166 +285,6 @@ textarea {
   padding: 12px 24px;
   z-index: 5;
 }
-.waiting {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  padding: 40px 0;
-}
-.waiting svg,
-.waiting time {
-  color: var(--accent);
-}
-.radar {
-  margin: 40px auto;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: var(--soft);
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-.radar span,
-.radar:before,
-.radar:after {
-  position: absolute;
-  content: "";
-  inset: 0;
-  border: 2px solid var(--accent);
-  border-radius: 50%;
-  animation: radar 2.4s infinite;
-}
-.radar:after {
-  animation-delay: 1.2s;
-}
-.radar span {
-  inset: 29%;
-  animation: none;
-  background: #8b5cf6;
-}
-.compact {
-  height: 100dvh;
-}
-.compact > [role="status"] {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: 12px;
-}
-.conversation {
-  height: min(94dvh, 960px);
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  position: relative;
-}
-.chathead,
-.composer {
-  padding: 16px;
-  border-bottom: 1px solid var(--stroke);
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.avatar,
-.down {
-  padding: 12px;
-  background: var(--soft);
-  color: var(--accent);
-  border-radius: 50%;
-}
-.chathead small,
-:where(.conversation) article small {
-  display: flex;
-  color: var(--muted);
-  align-items: center;
-  gap: 5px;
-}
-.actions button {
-  font-size: 14px;
-}
-.messages {
-  overflow: auto;
-  padding: 22px;
-  flex: 1;
-  min-height: 0;
-}
-.system {
-  text-align: center;
-  font-size: 14px;
-  color: var(--muted);
-  margin: 15px auto 34px;
-}
-:where(.conversation) article {
-  border-radius: 19px 19px 19px 5px;
-  background: var(--soft);
-  padding: 10px 16px;
-  width: fit-content;
-  max-width: 82%;
-  margin: 8px 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-:where(.conversation) article small {
-  font-size: 11px;
-  justify-content: end;
-  margin-top: 4px;
-}
-:where(.conversation) .mine {
-  margin-left: auto;
-  background: #7136dc;
-  color: white;
-  border-radius: 19px 19px 5px 19px;
-}
-.mine small {
-  color: #ece5ff;
-}
-.mine button:hover:not(:disabled) {
-  background: #ffffff22;
-}
-.typing i {
-  display: inline-block;
-  animation: bounce 0.9s infinite;
-  font-size: 24px;
-}
-.typing i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.typing i:last-child {
-  animation-delay: 0.3s;
-}
-.down {
-  position: absolute;
-  bottom: 110px;
-  right: 24px;
-}
-.composer {
-  border: 0;
-  border-top: 1px solid var(--stroke);
-  position: relative;
-  flex-wrap: nowrap;
-  padding-bottom: max(14px, env(safe-area-inset-bottom));
-}
-.composer textarea {
-  resize: none;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.emoji {
-  position: absolute;
-  bottom: 100%;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  padding: 6px;
-}
-.emoji button {
-  padding: 8px;
-  font-size: 21px;
-}
 @keyframes breathe {
   to {
     opacity: 0.58;
@@ -475,17 +310,6 @@ textarea {
     transform: translateX(4px);
   }
 }
-@keyframes bounce {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-@keyframes radar {
-  to {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
 @media (max-width: 990px) {
   footer {
     justify-content: center;
@@ -495,37 +319,6 @@ textarea {
   }
 }
 @media (max-width: 800px) {
-  .conversation {
-    height: 100dvh;
-    width: 100%;
-    border: 0;
-    border-radius: 0;
-  }
-  .chathead {
-    padding: 10px;
-    gap: 10px;
-    padding-top: max(10px, env(safe-area-inset-top));
-  }
-  .actions {
-    width: 100%;
-    justify-content: space-between;
-    gap: 1px;
-  }
-  .actions button {
-    padding: 8px 5px;
-    gap: 4px;
-    font-size: 13px;
-  }
-  .actions svg {
-    width: 16px;
-  }
-  .composer,
-  .messages {
-    padding-inline: 9px;
-  }
-  .composer button {
-    padding: 10px;
-  }
   nav a span {
     display: none;
   }
@@ -583,13 +376,6 @@ textarea {
   nav {
     flex-shrink: 0;
   }
-}
-.connection-notice {
-  background: var(--soft);
-  color: var(--ink);
-  text-align: center;
-  padding: 12px 16px;
-  font-size: 15px;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -7,16 +7,17 @@ import {
   Smile,
   Send,
   ArrowDown,
-  UserRound,
+  LockKeyhole,
   Check,
   CheckCheck,
   Heart,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Match, interests, reasons, report } from "@ochena/shared";
+import { Match, reasons, report } from "@ochena/shared";
 import { useChat, socket, send, set } from "../lib/store";
-import { bnReasons, bnInterests } from "../lib/copy";
+import { Hello } from "./hello";
+import { bnReasons } from "../lib/copy";
 import { Modal } from "./home";
 import { Timer } from "./timer";
 
@@ -31,14 +32,37 @@ export function Chat({ match }: { match: Match }) {
     last = useRef(0);
   const { room, away, common, since } = match;
   const live = ready && !away;
+  const empty = !messages.length && !pending;
+  const composer = useRef<HTMLDivElement>(null);
+  const emojiToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!emoji) return;
+    function outside(e: PointerEvent) {
+      if (e.target instanceof Node && !composer.current?.contains(e.target))
+        pick(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        pick(false);
+        emojiToggle.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [emoji]);
+
   const t = (bn: string, english: string) => (en ? english : bn);
   const bottom = () => {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
   };
   useEffect(() => {
-    if (!below || pending) bottom();
-  }, [messages, typing, pending, below]);
+    if (!empty && (!below || pending)) bottom();
+  }, [messages, typing, pending, below, empty]);
   useEffect(() => {
     const el = input.current;
     if (el) {
@@ -66,23 +90,43 @@ export function Chat({ match }: { match: Match }) {
   return (
     <motion.main
       className="conversation"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
     >
       <div className="chathead">
         <div className="flex items-center gap-3">
-          <span className="avatar">
-            <UserRound />
+          <span className="avatar" aria-hidden="true" data-live={live}>
+            <svg viewBox="0 0 44 44" width="44" height="44" fill="none">
+              <path
+                d="M22 1C35-1 45 10 43 24S33 43 21 43 0 34 1 21 10 2 22 1"
+                fill="#e2d6f7"
+              />
+              <path
+                d="M15 18v3m14-4v3m-13 6q6 7 13-1"
+                stroke="#533971"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M10 24h3m18-1h3"
+                stroke="#de999f"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
           </span>
           <div>
             <b>{t("অচেনা মানুষ", "Stranger")}</b>
             <small>
-              {!ready
-                ? t("পুনরায় সংযোগ হচ্ছে…", "Reconnecting…")
-                : away
-                  ? t("সংযোগ বিচ্ছিন্ন", "Disconnected")
-                  : t("অনলাইন", "Online")}{" "}
-              · <Timer since={since} />
+              <span role="status" className={live ? "online-text" : undefined}>
+                {!ready
+                  ? t("আবার সংযোগ হচ্ছে…", "Reconnecting…")
+                  : away
+                    ? t("সংযোগ বিচ্ছিন্ন", "Disconnected")
+                    : t("অনলাইন", "Online")}
+              </span>
+              <span aria-hidden>·</span>
+              <Timer since={since} />
             </small>
           </div>
         </div>
@@ -96,7 +140,7 @@ export function Chat({ match }: { match: Match }) {
             {t("ব্লক", "Block")}
           </button>
           <button
-            className="primary"
+            className="next-chat"
             disabled={!ready}
             onClick={() => socket.emit("chat:next", { room })}
           >
@@ -126,46 +170,45 @@ export function Chat({ match }: { match: Match }) {
         </motion.div>
       )}
       <div
-        className="messages"
+        className={empty ? "messages just-met" : "messages"}
         role="log"
+        aria-label={t("কথোপকথন", "Conversation")}
+        tabIndex={0}
         ref={list}
         onScroll={(e) => {
           const el = e.currentTarget;
           more(el.scrollHeight - el.scrollTop - el.clientHeight > 90);
         }}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="system"
-        >
-          {match.reunited
-            ? t(
-                "কিছু সম্পর্ককে আরেকবার সুযোগ দেওয়া যায়।",
-                "Some connections deserve a second chance.",
-              )
-            : t(
-                "আপনি একজন নতুন মানুষের সাথে যুক্ত হয়েছেন।",
-                "You’re connected with someone new.",
-              )}
-          <br />
-          {t("ব্যক্তিগত তথ্য শেয়ার করবেন না।", "Keep personal details private.")}
-          <div className="chips justify-center">
-            {common.map((v) => (
-              <span key={v}>
-                {en ? v : bnInterests[interests.findIndex((x) => x === v)]}
-              </span>
-            ))}
-          </div>
-        </motion.div>
+        <Hello
+          common={common}
+          en={en}
+          reunited={match.reunited}
+          empty={empty}
+          canSuggest={!text && live}
+          choose={(line) => {
+            edit(line);
+            pick(false);
+            input.current?.focus();
+          }}
+        />
         {messages.map((m, index) => (
           <motion.article
             key={m.id}
-            initial={{ opacity: 0, y: 5 }}
+            initial={{ opacity: 0, y: 3 }}
+            transition={{ duration: 0.16 }}
             animate={{ opacity: 1, y: 0 }}
-            className={m.mine ? "mine" : ""}
+            className={m.mine ? "mine" : "theirs"}
+            data-grouped={
+              index > 0 &&
+              messages[index - 1].mine === m.mine &&
+              m.time - messages[index - 1].time < 120000
+            }
           >
-            {m.text}
+            <span className="sr-only">
+              {m.mine ? t("আপনি", "You") : t("অচেনা মানুষ", "Stranger")} ·{" "}
+            </span>
+            <span dir="auto">{m.text}</span>
             <small>
               {!m.mine && index >= messages.length - 50 ? (
                 <button
@@ -226,81 +269,99 @@ export function Chat({ match }: { match: Match }) {
                 </button>
               </div>
             ) : (
-              <small>…</small>
+              <small>{t("পাঠানো হচ্ছে…", "Sending…")}</small>
             )}
           </article>
         )}
-        {typing && (
-          <small className="typing">
-            {t("অপর প্রান্তের মানুষটি লিখছেন", "Stranger is typing")}
-            <i>.</i>
-            <i>.</i>
-            <i>.</i>
-          </small>
-        )}
       </div>
-      {below && (
-        <button
-          className="down"
-          onClick={bottom}
-          title={t("নিচে যান", "Scroll down")}
-        >
-          <ArrowDown />
-        </button>
-      )}
-      <div className="composer">
-        {emoji && (
-          <div className="emoji">
-            {Array.from("😊😅😂😍🥲😎🤔😄😭👍👋💜").map((e) => (
-              <button
-                key={e}
-                onClick={() => {
-                  if (text.length + e.length <= 1000) change(text + e);
-                  pick(false);
-                  input.current?.focus();
-                }}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
+      <div className="compose-area">
+        <div role="status" className="typing">
+          {typing && live && (
+            <>
+              <span aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              {t("অপরজন লিখছেন…", "Stranger is typing…")}
+            </>
+          )}
+        </div>
+        {below && !empty && (
+          <button
+            className="down"
+            onClick={bottom}
+            title={t("নিচে যান", "Scroll down")}
+          >
+            <ArrowDown />
+          </button>
         )}
-        <button
-          title={t("ইমোজি", "Emoji")}
-          disabled={!live}
-          onClick={() => pick(!emoji)}
-        >
-          <Smile />
-        </button>
-        <textarea
-          ref={input}
-          value={text}
-          disabled={!live}
-          rows={1}
-          maxLength={1000}
-          placeholder={t("বার্তা লিখুন…", "Write a message…")}
-          onChange={(e) => change(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing &&
-              e.keyCode !== 229
-            ) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
-        {text.length > 900 && <small>{1000 - text.length}</small>}
-        <button
-          className="primary"
-          title={t("পাঠান", "Send")}
-          disabled={!text.trim() || !live || !!pending}
-          onClick={submit}
-        >
-          <Send />
-        </button>
+        <div className="composer" ref={composer}>
+          {emoji && live && (
+            <div className="emoji">
+              {Array.from("😊😅😂😍🥲😎🤔😄😭👍👋💜").map((e) => (
+                <button
+                  key={e}
+                  onClick={() => {
+                    if (text.length + e.length <= 1000) change(text + e);
+                    pick(false);
+                    input.current?.focus();
+                  }}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            ref={emojiToggle}
+            aria-expanded={emoji}
+            title={t("ইমোজি", "Emoji")}
+            disabled={!live}
+            onClick={() => pick(!emoji)}
+          >
+            <Smile />
+          </button>
+          <textarea
+            ref={input}
+            aria-label={t("বার্তা", "Message")}
+            enterKeyHint="send"
+            dir="auto"
+            value={text}
+            disabled={!live}
+            rows={1}
+            maxLength={1000}
+            placeholder={t("বার্তা লিখুন…", "Write a message…")}
+            onChange={(e) => change(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                e.keyCode !== 229
+              ) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+          {text.length > 900 && <small>{1000 - text.length}</small>}
+          <button
+            className="send-chat"
+            title={t("পাঠান", "Send")}
+            disabled={!text.trim() || !live || !!pending}
+            onClick={submit}
+          >
+            <Send />
+          </button>
+        </div>
+        <small className="privacy-line">
+          <LockKeyhole size={13} />
+          {t(
+            "নাম, ঠিকানা আর ফোন নম্বর নিজের কাছেই রাখুন।",
+            "Keep your name, address and phone number private.",
+          )}
+        </small>
       </div>
       {modal && (
         <Modal close={() => show(null)}>
