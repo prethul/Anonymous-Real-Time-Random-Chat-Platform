@@ -79,6 +79,10 @@ export const pages = {
   privacy: [
     ["গোপনীয়তা নীতি", "Privacy Policy"],
     [
+      "ওয়ালের পরিচয় এই ব্রাউজারে থাকে। ডেটা মুছলে পোস্টের নিয়ন্ত্রণ হারাতে পারেন। পোস্ট ও মন্তব্য প্রকাশ্য। ব্যক্তিগত চ্যাট ২৪ ঘণ্টা থাকে। রিপোর্ট করলে শেষ ১০টি বার্তা পর্যন্ত সংরক্ষিত হতে পারে।",
+      "The Wall stores a private access token in this browser. Clearing it can permanently lose access. Your nickname links public posts and comments. Identities, interactions and moderation records persist. Wall chats expire after 24 hours and messages are cleared after closure. Reports can retain content or up to ten messages, normally for seven days. Notifications last 30 days.",
+    ],
+    [
       "সংযোগ হারালে ১৫ সেকেন্ড পর্যন্ত ফিরে আসতে পারবেন। চ্যাট শেষে দুই মিনিটের জন্য সাময়িকভাবে পরিসংখ্যান ও আবার দেখা করার তথ্য রাখা হয়। স্মৃতির ছবি আপনার ব্রাউজারেই তৈরি হয়। এতে বার্তা বা পরিচয় থাকে না।",
       "A dropped chat can resume for up to 15 seconds. The server keeps a temporary summary and Meet Again details for up to two minutes after the chat ends. Your browser creates the memory card without chat text or personal identifiers.",
     ],

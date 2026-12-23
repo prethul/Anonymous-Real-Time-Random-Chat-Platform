@@ -3,6 +3,7 @@ import {Prisma,WallUser} from "@prisma/client"
 import {Server,Socket} from "socket.io"
 import {ClientEvents,ServerEvents,WallEvents,z} from "@ochena/shared"
 import {db,env} from "./config"
+import {socialSchema,social,notify,block,Notify} from "./wall-social"
 import {Limits,moderate} from "./safety"
 
 const id=z.uuid(), category=z.string().trim().min(1).max(48)
@@ -65,11 +66,12 @@ async function feed(me:string,q:Extract<Command,{op:"feed"}>){
 export function quota(limits:Limits,me:string,ip:string,key:string,max:number,ms=60000){
  if(!limits.take("wall:"+key+me,max,ms)||!limits.take("wallip:"+key+ip,max*5,ms))fail("Too many attempts. Please wait.")
 }
-async function execute(me:WallUser,q:Exclude<Command,{op:"open"}>,limits:Limits,ip:string){
+async function execute(me:WallUser,q:Exclude<Command,{op:"open"}>,limits:Limits,ip:string,emit:Notify){
  const author=me.id,allowed=visible(author)
  if(q.op==="feed")return feed(author,q)
  quota(limits,author,ip,q.op,q.op==="write"?8:q.op==="report"?5:40,q.op==="report"?3600000:60000)
- return db.$transaction(async tx=>{
+ const alerts=new Set<string>()
+ await db.$transaction(async tx=>{
  const target=q.id?await tx.wallEntry.findFirst({where:{id:q.id,...allowed}}):null
  if(q.id&&!target)fail()
  const post=target?.post??(q.op==="write"?q.post:undefined)
@@ -83,7 +85,18 @@ async function execute(me:WallUser,q:Exclude<Command,{op:"open"}>,limits:Limits,
  if(await tx.wallEntry.findFirst({where:{author,fingerprint,id:{not:q.id},created:{gt:new Date(Date.now()-600000)}}}))fail("You already shared that recently.")
  const data={body,fingerprint,category:q.category}
  if(target)await tx.wallEntry.update({where:{id:target.id,author,...live},data})
- else await tx.wallEntry.create({data:{...data,author,post,reply:q.reply}})
+ else {
+ await tx.wallEntry.create({data:{...data,author,post,reply:q.reply}})
+ if(post){
+ for(const key of [q.reply,post]){
+ if(!key)continue
+ const {author:owner}=await tx.wallEntry.findUniqueOrThrow({where:{id:key}})
+ if(owner===author||alerts.has(owner))continue
+ await notify(tx,owner,me.name+(key===post?" commented on your post.":" replied to your comment."),post)
+ alerts.add(owner)
+ }
+ }
+ }
  return
  }
  if(!target)fail()
@@ -93,13 +106,22 @@ async function execute(me:WallUser,q:Exclude<Command,{op:"open"}>,limits:Limits,
  await tx.wallEntry.update({where:{id:entry,author},data:{deleted:true,body:"",fingerprint:""}})
  }else if(q.op==="react"){
  if(!q.kind)await tx.wallReaction.deleteMany({where:{entry,author}})
- else await tx.wallReaction.upsert({where:{entry_author:{entry,author}},create:{entry,author,kind:q.kind},update:{kind:q.kind}})
+ else {
+ const where={entry_author:{entry,author}}
+ const previous=await tx.wallReaction.findUnique({where})
+ await tx.wallReaction.upsert({where,create:{entry,author,kind:q.kind},update:{kind:q.kind}})
+ if(!previous&&other!==author&&!post){
+ await notify(tx,other,me.name+" reacted to your post · "+q.kind,entry)
+ alerts.add(other)
+ }
+ }
  }else{
  if(other===author)fail()
- if(q.op==="block")await tx.wallBlock.create({data:{author,other}})
+ if(q.op==="block"){await block(tx,author,other);alerts.add(other);alerts.add(author)}
  else if(q.op==="report")await tx.wallReport.create({data:{author,entry,reason:q.reason,evidence:target.body}})
  }
  },{isolationLevel:"Serializable"})
+ for(const owner of alerts){emit(owner);if(q.op==="block")emit(owner,"room")}
 }
 export type WallIO=Server<ClientEvents,ServerEvents>
 export function attachWall(io:WallIO,base:Socket<ClientEvents,ServerEvents>,limits:Limits,ready:()=>boolean){
@@ -109,7 +131,8 @@ export function attachWall(io:WallIO,base:Socket<ClientEvents,ServerEvents>,limi
  if(typeof ack!=="function")return
  try{
  if(!ready())fail("Reconnect to the server.")
- const q=schema.parse(payload),ip=socket.data.ip
+ const q=z.union([schema,socialSchema]).parse(payload),ip=socket.data.ip
+ if(q.op==="leave"){if(owner)socket.leave("guest:"+owner);socket.leave("wall");owner=undefined;ack({data:true});return}
  if(q.op==="open"){
  if(busy)fail("Already connecting.")
  busy=true
@@ -119,7 +142,10 @@ export function attachWall(io:WallIO,base:Socket<ClientEvents,ServerEvents>,limi
  if(!q.token&&!limits.take("wall-create"+ip,10))fail("Please wait before creating another identity.")
  const user=q.token?await db.wallUser.findUnique({where:{hash}}):await db.wallUser.create({data:{hash,name:pick(["Silent","Mystery","Unknown","Midnight","Quiet","Silver"])+" "+pick(["Moon","Fox","Soul","Star","River","Cloud"])+" #"+randomInt(100,1000),avatar:pick(["🦊","🐼","🐳","🐝","🦉","🐢","🐈","🦋"])}})
  if(!user||user.suspended)fail("Wall access unavailable for this identity.")
+ if(owner)socket.leave("guest:"+owner)
  owner=user.id
+ socket.join("guest:"+owner)
+ socket.join("wall")
  const categories=await db.wallCategory.findMany({where:{enabled:true},orderBy:{name:"asc"}})
  ack({data:{token,name:user.name,avatar:user.avatar,incoming:user.incoming,categories,postLimit:env.WALL_POST_LIMIT,commentLimit:env.WALL_COMMENT_LIMIT}})
  }finally{busy=false}
@@ -129,7 +155,15 @@ export function attachWall(io:WallIO,base:Socket<ClientEvents,ServerEvents>,limi
  const user=await db.wallUser.findUnique({where:{id:owner}})
  if(!user||user.suspended)fail("Wall access suspended.")
  if(Date.now()-Number(user.seen)>300000)await db.wallUser.update({where:{id:owner},data:{seen:new Date()}})
- ack({data:await execute(user,q,limits,ip)??true})
+ const emit:Notify=(id,area="inbox")=>io.to("guest:"+id).emit("wall:update",area)
+ const socialOp=socialSchema.safeParse(q)
+ if(socialOp.success)ack({data:await social(user,socialOp.data,limits,ip,emit)??true})
+ else {
+ const core=schema.parse(q)
+ if(core.op==="open")fail()
+ ack({data:await execute(user,core,limits,ip,emit)??true})
+ if(!["feed","report"].includes(core.op))socket.to("wall").emit("wall:update","feed")
+ }
  }catch(e){
  ack({error:e instanceof WallError?e.message:e instanceof z.ZodError?"Invalid request.":e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2002"?"Already submitted.":"Could not complete this request. Please retry."})
  }

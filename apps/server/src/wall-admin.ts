@@ -48,5 +48,13 @@ wallAdmin.post("/",async(req,res)=>{
  await tx.wallAction.create({data:{admin,report:q.id,action:q.action}})
  return true
  })
+ if(ok){
+ const io=req.app.get("wallIO")
+ io.to("wall").emit("wall:update","feed")
+ if(q.action!=="category"){
+ const r=await db.wallReport.findUnique({where:{id:q.id},include:{target:true}})
+ if(r?.target)io.to("guest:"+r.target.author).emit("wall:update","inbox")
+ }
+ }
  res.sendStatus(ok?204:409)
 })

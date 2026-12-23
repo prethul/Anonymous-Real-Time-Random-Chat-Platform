@@ -29,7 +29,7 @@ test("Wall permissions, feed and moderation",async t=>{
  }
  const a=await guest(),b=await guest()
  assert.ok(a.profile.categories.length>=10)
- const category="Story Sharing",body="বাংলা গল্প "+randomUUID()
+ const category="Story Sharing",body="বাংলা গল্প today"
  const write={body,category}
  await a.run("write",write)
  await assert.rejects(a.run("write",write),/already/)
@@ -72,7 +72,36 @@ test("Wall permissions, feed and moderation",async t=>{
  }
  assert.equal((await api("wall",token)).status,200)
  await b.run("delete",{id:comment})
+ type Inbox={unread:number,rooms:{id:string,state:string}[]}
+ const d=await guest()
+ await a.run("settings",{incoming:false})
+ await assert.rejects(b.run("request",{id}))
+ await a.run("settings",{incoming:true})
+ await d.run("request",{id})
+ const invitation=(await a.run<Inbox>("inbox")).rooms[0]
+ await a.run("decline",{id:invitation.id})
+ await assert.rejects(d.run("room",{id:invitation.id}))
+ await b.run("request",{id})
+ await assert.rejects(b.run("request",{id}))
+ const inbox=await a.run<Inbox>("inbox")
+ assert.ok(inbox.unread>0)
+ await a.run("read")
+ assert.equal((await a.run<Inbox>("inbox")).unread,0)
+ const room={id:inbox.rooms[0].id}
+ await assert.rejects(b.run("accept",room))
+ await assert.rejects(b.run("message",{...room,body:"before consent"}))
+ await a.run("accept",room)
+ await assert.rejects(d.run("room",room))
+ await assert.rejects(d.run("message",{...room,body:"intrusion"}))
+ const signal=new Promise<void>((resolve,reject)=>{
+ const timer=setTimeout(()=>reject(Error("No update")),3000)
+ a.s.on("wall:update",area=>{if(area==="room"){clearTimeout(timer);resolve()}})
+ })
+ await b.run("message",{...room,body:"hello"})
+ await signal
+ assert.equal((await a.run<{body:string}[]>("room",room))[0].body,"hello")
  await b.run("block",{id})
+ await assert.rejects(a.run("room",room))
  assert.equal((await b.run<Page>("feed",{mode:"Latest",post:id})).items.length,0)
  await a.run("delete",{id})
  await assert.rejects(a.run("feed",thread))

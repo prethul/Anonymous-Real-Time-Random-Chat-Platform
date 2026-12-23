@@ -4,7 +4,8 @@ import {motion} from "motion/react"
 import {Clock3,Flame,Feather,MessagesSquare,Share2,Flag,Ellipsis,Send,Bell,MessageCircle,ShieldCheck,ChevronDown} from "lucide-react"
 import Link from "next/link"
 import {Modal} from "../../components/home"
-import {useChat} from "../../lib/store"
+import Inbox,{useInbox} from "./inbox"
+import {socket,useChat} from "../../lib/store"
 import {call,Entry,Guest,open,problem,say,useFeed} from "./client"
 import "./wall.css"
 
@@ -88,21 +89,32 @@ export default function Wall(){
  const [guest,set]=useState<Guest>(),[error,warn]=useState(""),[attempt,retry]=useState(0)
  const [mode,select]=useState(tabs[0]),[category,filter]=useState<string>(),[post,focus]=useState<string>(),[revision,bump]=useState(0)
  const refresh=()=>bump(v=>v+1)
+ const inbox=useInbox(ready&&!!guest&&!error)
+ useEffect(()=>{
+ if(!ready)return
+ let timer:ReturnType<typeof setTimeout>|undefined
+ function update(area:string){
+ if(area==="feed"&&!timer)timer=setTimeout(()=>{timer=undefined;refresh()},450)
+ }
+ socket.on("wall:update",update)
+ return()=>{clearTimeout(timer);socket.off("wall:update",update);if(socket.connected)socket.emit("wall",{op:"leave"},()=>{})}
+ },[ready])
  useEffect(()=>{focus(new URLSearchParams(location.search).get("post")||undefined)},[])
  useEffect(()=>{if(!ready)return;let active=true;warn("");open().then(g=>{if(active){set(g);refresh()}},e=>{if(active)warn(e.message)});return()=>{active=false}},[ready,attempt])
  function navigate(next:string){select(next);focus(undefined);filter(undefined);history.replaceState(null,"","/wall");window.scrollTo(0,0)}
  return <main className="wall">
  <aside><h1>Anonymous<br/><em>Wall</em></h1>
- <div className="wall-tabs">{[Clock3,Flame,Feather,Bell].map((Icon,n)=><button key={n} aria-pressed={mode===tabs[n]&&!post} onClick={()=>navigate(tabs[n])}><Icon size={19}/>{tabs[n]}</button>)}</div>
+ <div className="wall-tabs">{[Clock3,Flame,Feather,Bell].map((Icon,n)=><button key={n} aria-pressed={mode===tabs[n]&&!post} onClick={()=>navigate(tabs[n])}><Icon size={19}/>{tabs[n]}{n===3&&!!inbox.data?.unread&&<b>{inbox.data.unread}</b>}</button>)}</div>
  <Link href="/" className="wall-back">← Random Chat</Link></aside>
  <section className="wall-stream">
  {!ready||!guest||error?<div className="wall-card" role="status">{error||"Connecting to the Wall…"}{error&&<button onClick={()=>retry(v=>v+1)}>Retry</button>}</div>:
  <Context.Provider value={{guest,revision,refresh}}>
+ {mode==="Inbox"?inbox.error?<button onClick={inbox.reload}>{inbox.error} Retry</button>:inbox.data?<Inbox data={inbox.data} view={id=>{select("Latest");focus(id);history.replaceState(null,"","/wall?post="+id)}}/>:<div className="wall-card wall-skeleton">Loading inbox…</div>:<>
  {post?<button onClick={()=>navigate("Latest")}>← All posts</button>:<>
  <div className="wall-card"><Editor/></div>
  <div className="wall-scroll">{[{name:"All",icon:""},...guest.categories].map(c=><button key={c.name} aria-pressed={(category??"All")===c.name} onClick={()=>filter(c.name==="All"?undefined:c.name)}>{c.icon} {c.name}</button>)}</div>
  </>}
- <Feed query={{mode,category,post}}/>
+ <Feed query={{mode,category,post}}/></>}
  </Context.Provider>}
  </section>
  <aside className="wall-guide wall-card"><ShieldCheck/><h3>Keep it anonymous</h3><p>18+ only. Leave out names, contacts and links. Be kind. Report threats, exploitation or harassment using ···.</p><p>Clearing browser data may permanently remove access to your posts.</p><Link href="/guidelines">Community guidelines ↗</Link></aside>
