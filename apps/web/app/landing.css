@@ -515,6 +515,10 @@
 }
 
 /* Only the matchmaking dialog uses the university palette. */
+html:has(dialog.pre-chat[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 dialog.pre-chat {
   --ink: #07164d;
   --accent: #123dcc;
@@ -522,11 +526,23 @@ dialog.pre-chat {
   --soft: #eef2ff;
   --stroke: #dce4f5;
   --card: #fff;
-  width: min(94vw, 610px);
-  max-height: calc(100dvh - 32px);
+  --gutter: clamp(12px, 4vw, 28px);
+  --top: max(12px, env(safe-area-inset-top, 0px));
+  --bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --side: max(
+    3vw,
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+  inset: var(--top) var(--side) var(--bottom);
+  width: min(610px, 100% - 2 * var(--side));
+  max-width: none;
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  overflow: auto;
+  scroll-padding-block: 82px 16px;
   padding: 0;
   border: 1px solid var(--stroke);
-  border-radius: 26px;
+  border-radius: clamp(19px, 5vw, 26px);
   box-shadow: 0 24px 90px #02144238;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -551,7 +567,41 @@ dialog.pre-chat {
   opacity: 0;
 }
 .pre-chat > div {
-  padding: 24px 28px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 var(--gutter) clamp(16px, 3vh, 26px);
+  background: radial-gradient(
+    ellipse 220px 100px at 0 105%,
+    var(--soft) 63%,
+    transparent 64% 69%,
+    var(--soft) 70% 72%,
+    transparent 73%
+  );
+}
+.pre-chat .close {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  grid-area: 1/1;
+  place-self: start end;
+  margin-top: 12px;
+  width: 44px;
+  min-height: 44px;
+  padding: 11px;
+  color: var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+}
+/* The logo and close control share a sticky row above the scrollable form. */
+.consent-brand {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  grid-area: 1/1;
+  min-height: 68px;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 10px calc(var(--gutter) + 50px) 10px var(--gutter);
   background:
     radial-gradient(
       ellipse 205px 100px at 100% -16px,
@@ -560,34 +610,19 @@ dialog.pre-chat {
       var(--soft) 71% 74%,
       transparent 75%
     ),
-    radial-gradient(
-      ellipse 220px 100px at 0 105%,
-      var(--soft) 63%,
-      transparent 64% 69%,
-      var(--soft) 70% 72%,
-      transparent 73%
-    );
-}
-.pre-chat .close {
-  width: 34px;
-  min-height: 34px;
-  padding: 7px;
-  color: var(--ink);
-  border-radius: 50%;
-  background: var(--card);
-  border: 1px solid var(--stroke);
-}
-.consent-brand {
+    var(--card);
+  border-bottom: 1px solid var(--stroke);
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: clamp(8px, 2.3vw, 13px);
   letter-spacing: -0.04em;
-  font-size: 19px;
+  font-size: clamp(16px, 4.5vw, 19px);
   font-weight: 760;
   line-height: 1.25;
 }
 .consent-brand img {
-  width: 102px;
+  width: clamp(62px, 20vw, 102px);
+  flex: none;
   height: auto;
 }
 [data-theme="dark"] .consent-brand img {
@@ -597,11 +632,11 @@ dialog.pre-chat {
 }
 .consent-brand div {
   border-left: 1px solid var(--stroke);
-  padding-left: 13px;
+  padding-left: clamp(8px, 2.3vw, 13px);
 }
 .consent-brand small {
   display: block;
-  font-size: 11px;
+  font-size: clamp(10px, 2.8vw, 11px);
   color: var(--muted);
   letter-spacing: 0;
   font-weight: 500;
@@ -609,11 +644,11 @@ dialog.pre-chat {
 }
 .consent-intro {
   position: relative;
-  margin: 22px 0 18px;
+  margin: clamp(14px, 2.2dvh, 21px) 0 clamp(12px, 2dvh, 18px);
   padding-right: 66px;
 }
 .consent-intro h2 {
-  font-size: clamp(23px, 4vw, 30px);
+  font-size: clamp(20px, 5.85vw, 30px);
   font-weight: 770;
   line-height: 1.18;
   letter-spacing: -0.045em;
@@ -659,7 +694,7 @@ dialog.pre-chat {
 }
 .pre-chat .chips button {
   font-size: 14px;
-  min-height: 37px;
+  min-height: 44px;
   font-weight: 530;
   padding: 6px 12px;
   gap: 7px;
@@ -694,7 +729,7 @@ dialog.pre-chat {
   border-radius: 15px;
   background: var(--soft);
   padding: 13px 15px;
-  margin-bottom: 15px;
+  margin-bottom: 8px;
 }
 .consent-rules svg {
   flex: none;
@@ -711,14 +746,16 @@ dialog.pre-chat {
 }
 .pre-chat label {
   cursor: pointer;
-  min-height: 26px;
-  margin-top: 6px;
+  min-height: 44px;
+  margin: 0;
   gap: 10px;
   font-size: 14px;
   font-weight: 500;
 }
 .pre-chat input[type="checkbox"] {
   accent-color: #123dcc;
+  width: 20px;
+  height: 20px;
 }
 .pre-chat .consent-submit {
   width: 100%;
@@ -730,7 +767,7 @@ dialog.pre-chat {
   color: white;
   background: linear-gradient(115deg, #1856ef, #123dcc 65%, #0a31b5);
   box-shadow: 0 6px 16px #123dcc35;
-  margin-top: 18px;
+  margin-top: 12px;
   gap: 12px;
 }
 .pre-chat .consent-submit:enabled:hover {
@@ -738,65 +775,57 @@ dialog.pre-chat {
   transform: translateY(-2px);
 }
 @media (max-width: 560px) {
-  .pre-chat > div {
-    padding: 18px 16px;
-  }
-  dialog.pre-chat {
-    max-height: calc(100dvh - 24px);
-    border-radius: 20px;
-  }
-  .consent-brand {
-    font-size: 16px;
-    gap: 9px;
-    margin-right: 37px;
-  }
-  .consent-brand img {
-    width: clamp(65px, 20vw, 92px);
-  }
-  .consent-brand div {
-    padding-left: 9px;
-  }
-  .consent-brand small {
-    font-size: 10px;
-  }
   .consent-intro {
     padding: 0;
-    margin: 20px 0 14px;
   }
   .consent-intro h2 {
-    padding-right: 42px;
+    padding-right: clamp(36px, 11vw, 52px);
   }
   .consent-bubble {
     right: 5px;
     top: -4px;
   }
   .consent-bubble svg {
-    width: 33px;
-    height: 33px;
+    width: clamp(29px, 8.5vw, 44px);
+    height: auto;
   }
   .consent-bubble:before {
-    width: 21px;
-    height: 18px;
+    width: 65%;
+    height: 49%;
+    bottom: 12%;
   }
   .consent-intro p {
     font-size: 14px;
   }
   .pre-chat .chips {
-    gap: 7px;
-    margin: 9px 0 15px;
+    gap: clamp(6px, 1.8vw, 8px);
+    margin: 9px 0 14px;
   }
   .pre-chat .chips button {
-    font-size: 13px;
+    font-size: clamp(13px, 3.4vw, 14px);
     gap: 5px;
-    min-height: 38px;
-    padding: 6px 9px;
+    padding: 6px clamp(8px, 2.1vw, 11px);
   }
   .consent-rules {
     padding: 12px 10px;
     gap: 7px;
   }
-  .pre-chat label {
-    font-size: 14px;
-    min-height: 34px;
+  .pre-chat .consent-submit {
+    font-size: clamp(16px, 4.25vw, 17px);
+    gap: 8px;
+  }
+}
+@media (max-height: 480px) {
+  dialog.pre-chat {
+    --top: max(6px, env(safe-area-inset-top, 0px));
+    --bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+  .consent-brand {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+  .pre-chat .close {
+    top: 6px;
+    margin-top: 6px;
   }
 }
