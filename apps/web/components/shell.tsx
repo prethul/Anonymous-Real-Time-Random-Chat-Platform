@@ -62,7 +62,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = en ? "en" : "bn";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark, en]);
-  const compact = path === "/chat" && stage === "chat";
+  const groupOpen = useChat((s) => s.groupOpen);
+  const compact =
+    (path === "/chat" && stage === "chat") ||
+    (path === "/groups" && !!groupOpen);
   const shell = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // iOS can move and shrink the visual viewport without resizing the page.
@@ -147,8 +150,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         {children}
-        <MatchFlash active={compact} en={en} />
-        {!admin && !compact && stage !== "ended" && (
+        <MatchFlash active={compact && path === "/chat"} en={en} />
+        {!admin && !compact && (stage !== "ended" || path === "/groups") && (
           <footer>
             <div>
               {Object.entries(pages).map(([slug, [label]]) => (

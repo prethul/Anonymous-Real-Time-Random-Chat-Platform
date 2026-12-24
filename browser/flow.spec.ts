@@ -47,7 +47,9 @@ test("rooftop themes and responsive start button", async ({ page }) => {
       const button = await page.locator(".start-chat").boundingBox();
       if (width < 760) {
         expect(art!.y + art!.height).toBeLessThan(intro!.y);
-        expect(button!.width).toBeCloseTo(intro!.width, 0);
+        expect(button!.width).toBeGreaterThan(intro!.width * 0.85);
+        const group = await page.locator(".explore").boundingBox();
+        expect(group!.y).toBeGreaterThan(button!.y + button!.height);
       } else {
         expect(art!.x).toBeGreaterThan(intro!.x + intro!.width);
       }

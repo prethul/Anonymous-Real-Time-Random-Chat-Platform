@@ -4,8 +4,6 @@ import {
   Flag,
   LogOut,
   SkipForward,
-  Smile,
-  Send,
   ArrowDown,
   LockKeyhole,
   Check,
@@ -16,6 +14,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Match, reasons, report } from "@ochena/shared";
 import { useChat, socket, send, set } from "../lib/store";
+import { Composer } from "./composer";
 import { Hello } from "./hello";
 import { bnReasons } from "../lib/copy";
 import { Modal } from "./home";
@@ -27,7 +26,6 @@ export function Chat({ match }: { match: Match }) {
   const { ready, en, typing, messages, pending, failed, retention } = useChat();
   const [modal, show] = useState<"report" | "block" | null>(null);
   const [text, edit] = useState(""),
-    [emoji, pick] = useState(false),
     [below, more] = useState(false);
   const list = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null),
@@ -35,32 +33,6 @@ export function Chat({ match }: { match: Match }) {
   const { room, away, common, since } = match;
   const live = ready && !away;
   const empty = !messages.length && !pending;
-  const composer = useRef<HTMLDivElement>(null);
-  const emojiToggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!emoji) return;
-    if (!live) {
-      pick(false);
-      return;
-    }
-    function outside(e: PointerEvent) {
-      if (e.target instanceof Node && !composer.current?.contains(e.target))
-        pick(false);
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        pick(false);
-        emojiToggle.current?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [emoji, live]);
-
   const t = (bn: string, english: string) => (en ? english : bn);
   const bottom = () => {
     const el = list.current;
@@ -78,13 +50,6 @@ export function Chat({ match }: { match: Match }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, [empty, below]);
-  useEffect(() => {
-    const el = input.current;
-    if (el) {
-      el.style.height = "auto";
-      el.style.height = Math.min(120, el.scrollHeight) + "px";
-    }
-  }, [text]);
   function change(value: string) {
     edit(value);
     if (!live) return;
@@ -99,8 +64,6 @@ export function Chat({ match }: { match: Match }) {
     const nonce = crypto.randomUUID();
     send({ room, text, nonce, id: nonce, mine: true, time: Date.now() });
     change("");
-    pick(false);
-    input.current?.focus();
   }
   return (
     <motion.main
@@ -207,7 +170,6 @@ export function Chat({ match }: { match: Match }) {
             canSuggest={!text && live}
             choose={(line) => {
               edit(line);
-              pick(false);
               input.current?.focus();
             }}
           />
@@ -322,81 +284,15 @@ export function Chat({ match }: { match: Match }) {
             <ArrowDown />
           </button>
         )}
-        <div
-          className="composer"
-          ref={composer}
-          onBlur={(event) => {
-            if (
-              event.relatedTarget &&
-              !event.currentTarget.contains(event.relatedTarget)
-            )
-              pick(false);
-          }}
-        >
-          <button
-            ref={emojiToggle}
-            aria-expanded={emoji}
-            title={t("ইমোজি", "Emoji")}
-            disabled={!live}
-            onClick={() => pick(!emoji)}
-          >
-            <Smile />
-          </button>
-          {emoji && live && (
-            <div
-              className="emoji"
-              role="group"
-              aria-label={t("ইমোজি বেছে নিন", "Choose an emoji")}
-            >
-              {Array.from("😊😅😂😍🥲😎🤔😄😭👍👋💜").map((e) => (
-                <button
-                  key={e}
-                  onClick={() => {
-                    if (text.length + e.length <= 1000) change(text + e);
-                    pick(false);
-                    input.current?.focus();
-                  }}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
-          <textarea
-            ref={input}
-            aria-label={t("বার্তা", "Message")}
-            onFocus={() => pick(false)}
-            autoComplete="off"
-            enterKeyHint="send"
-            dir="auto"
-            value={text}
-            disabled={!live}
-            rows={1}
-            maxLength={1000}
-            placeholder={t("বার্তা লিখুন…", "Write a message…")}
-            onChange={(e) => change(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                e.keyCode !== 229
-              ) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-          />
-          {text.length > 900 && <small>{1000 - text.length}</small>}
-          <button
-            className="send-chat"
-            title={t("পাঠান", "Send")}
-            disabled={!text.trim() || !live || !!pending}
-            onClick={submit}
-          >
-            <Send />
-          </button>
-        </div>
+        <Composer
+          input={input}
+          live={live}
+          text={text}
+          change={change}
+          onSend={submit}
+          pending={!!pending}
+          en={en}
+        />
         <small className="privacy-line">
           <LockKeyhole size={13} />
           {t(

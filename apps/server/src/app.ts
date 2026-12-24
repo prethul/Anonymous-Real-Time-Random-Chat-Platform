@@ -37,7 +37,7 @@ export function createApp() {
     s.data.ip = proxyaddr(s.request, (_, i) => i < env.TRUST_PROXY_HOPS);
     next();
   });
-  attach(io, m, ips);
+  const groups = attach(io, m, ips);
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
   app.use(
     helmet(),
@@ -72,7 +72,10 @@ export function createApp() {
     void cleanup().catch(() => console.warn("Retention sweep failed"));
   };
   sweep();
-  const timer = setInterval(() => m.tick(), 500);
+  const timer = setInterval(() => {
+    m.tick();
+    groups.tick();
+  }, 500);
   const expiry = setInterval(sweep, 60000);
   async function close() {
     clearInterval(timer);

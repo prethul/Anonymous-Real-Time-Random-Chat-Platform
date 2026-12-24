@@ -118,7 +118,69 @@ export type Failure =
   | "repeat"
   | "busy";
 type Signal = (room: string) => void;
+const consent = { adult: z.literal(true), rules: z.literal(true) };
+const clean = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(
+    (text) =>
+      !/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(
+        text,
+      ) && /[^\s\p{Cf}]/u.test(text),
+  );
+export const groupAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("sync") }),
+  z.strictObject({ op: z.literal("close") }),
+  z.strictObject({
+    op: z.literal("create"),
+    ...consent,
+    name: clean.max(42).refine((v) => !/[<>\n]/.test(v)),
+    private: z.boolean(),
+  }),
+  z.strictObject({
+    op: z.literal("join"),
+    ...consent,
+    code: z.union([z.uuid(), z.string().regex(/^[a-f0-9]{64}$/)]),
+  }),
+  z.strictObject({ op: z.literal("random"), ...consent }),
+  room.extend({ op: z.literal("leave") }),
+  room.extend({
+    op: z.literal("send"),
+    text: clean.max(1000),
+    nonce: z.uuid(),
+  }),
+  room.extend({ op: z.literal("typing"), active: z.boolean() }),
+  room.extend({ op: z.literal("block"), target: z.uuid() }),
+  report.extend({ op: z.literal("report"), target: z.uuid() }),
+]);
+export type GroupAction = z.infer<typeof groupAction>;
+export type GroupSummary = { id: string; name: string; count: number };
+export type GroupMember = { id: string; name: string; color: number };
+export type GroupLine = {
+  id: string;
+  time: number;
+  sender: GroupMember;
+  kind: "joined" | "left" | "message";
+  text: string;
+};
+export type GroupState = {
+  id: string;
+  name: string;
+  code: string;
+  me: string;
+  members: GroupMember[];
+  lines: GroupLine[];
+};
+export type GroupError = Failure | "full" | "empty" | "closed";
+export type GroupEvents = {
+  group: (action: GroupAction, ack: (error: GroupError | null) => void) => void;
+};
 export interface ServerEvents {
+  "group:list": (rooms: GroupSummary[]) => void;
+  "group:state": (state: GroupState | null) => void;
+  "group:line": (room: string, line: GroupLine) => void;
+  "group:typing": (room: string, member: string, active: boolean) => void;
   "wall:update": (area: "feed" | "inbox" | "room" | "categories") => void;
   "meet:state": (state: Ending) => void;
   "chat:reaction": (data: {

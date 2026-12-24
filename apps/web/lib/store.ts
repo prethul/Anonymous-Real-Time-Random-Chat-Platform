@@ -16,6 +16,7 @@ type State = {
   ending?: Ending & { deadline: number };
   en: boolean;
   dark: boolean;
+  groupOpen?: boolean;
   ready: boolean;
   online?: number;
   retention: number;
@@ -46,7 +47,9 @@ export const set = useChat.setState;
 const get = useChat.getState;
 export const socket: Socket<
   ServerEvents,
-  ClientEvents & import("@ochena/shared").WallEvents
+  ClientEvents &
+    import("@ochena/shared").GroupEvents &
+    import("@ochena/shared").WallEvents
 > = io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000", {
   autoConnect: false,
   timeout: 10000,

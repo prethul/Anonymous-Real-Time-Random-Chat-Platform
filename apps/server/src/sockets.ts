@@ -4,6 +4,7 @@ import { ClientEvents, ServerEvents, schemas, z } from "@ochena/shared";
 import { env, db } from "./config";
 import { Matcher, Visitor } from "./matching";
 import { Limits, moderate } from "./safety";
+import { Groups } from './groups';
 import { attachWall } from "./wall";
 import { count, saveReport } from "./storage";
 export function attach(
@@ -11,9 +12,11 @@ export function attach(
   match: Matcher,
   ipLimits: Limits,
 ) {
+  const groups = new Groups(ipLimits);
   const online = () => io.emit("users:online", match.stats().online);
   io.on("connection", (socket) => {
     let user: Visitor | undefined;
+    groups.attach(socket, () => user);
     attachWall(
       io,
       socket,
@@ -273,4 +276,5 @@ export function attach(
       }
     });
   });
+  return groups;
 }

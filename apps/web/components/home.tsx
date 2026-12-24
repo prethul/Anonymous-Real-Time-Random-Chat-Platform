@@ -1,6 +1,8 @@
 "use client";
 import {
   ArrowRight,
+  UsersRound,
+  MessageCircle,
   ShieldCheck,
   X,
   Check,
@@ -133,14 +135,41 @@ export function Home() {
           </em>
         </h1>
         <p>{brand.subtitle[i]}</p>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          className="start-chat"
-          onClick={() => (active ? router.push("/chat") : show(true))}
-        >
-          {active ? (en ? "Return to chat" : "চ্যাটে ফিরুন") : brand.cta[i]}
-          <ArrowRight size={22} />
-        </motion.button>
+        <div className="chat-options">
+          <section>
+            <MessageCircle size={22} aria-hidden />
+            <h2>{en ? "1 on 1 Chat" : "একান্ত চ্যাট"}</h2>
+            <small>
+              {en
+                ? "Talk privately with a random stranger."
+                : "অচেনা কারও সাথে একান্তে কথা বলুন।"}
+            </small>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              className="start-chat"
+              onClick={() => (active ? router.push("/chat") : show(true))}
+            >
+              {active ? (en ? "Return to chat" : "চ্যাটে ফিরুন") : brand.cta[i]}
+              <ArrowRight size={22} />
+            </motion.button>
+          </section>
+          <section>
+            <div>
+              <UsersRound size={22} aria-hidden />
+              <span>{en ? "Up to 6 people" : "সর্বোচ্চ ৬ জন"}</span>
+            </div>
+            <h2>{en ? "Group Chat" : "গ্রুপ চ্যাট"}</h2>
+            <small>
+              {en
+                ? "Join a room or start your own."
+                : "রুমে যোগ দিন অথবা নিজেই খুলুন।"}
+            </small>
+            <Link className="explore" href="/groups">
+              {en ? "Explore Rooms" : "রুম দেখুন"}
+              <ArrowRight size={18} />
+            </Link>
+          </section>
+        </div>
         <Link className="wall-entry" href="/wall">
           <MessagesSquare />
           <span>

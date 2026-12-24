@@ -88,6 +88,10 @@ export const pages = {
   privacy: [
     ["গোপনীয়তা নীতি", "Privacy Policy"],
     [
+      "পাবলিক রুমের নাম সবাই দেখতে পারেন। লিংক থাকলে যে কেউ প্রাইভেট রুমে যোগ দিতে পারেন। গ্রুপে থাকা অবস্থায় সর্বশেষ ৫০টি বার্তা ও নোটিশ সাময়িকভাবে রাখা হয়। রিপোর্টে সর্বোচ্চ ১০টি বার্তা থাকতে পারে।",
+      "Public room names are visible to everyone. Anyone with a private invite link can join. Each group member has a temporary history of up to 50 messages and notices while in the room. Reports can retain up to ten messages between the reporter and the reported member.",
+    ],
+    [
       "ওয়ালের পরিচয় এই ব্রাউজারে থাকে। ডেটা মুছলে পোস্টের নিয়ন্ত্রণ হারাতে পারেন। পোস্ট ও মন্তব্য প্রকাশ্য। ব্যক্তিগত চ্যাট ২৪ ঘণ্টা থাকে। রিপোর্ট করলে শেষ ১০টি বার্তা পর্যন্ত সংরক্ষিত হতে পারে।",
       "The Wall stores a private access token in this browser. Clearing it can permanently lose access. Your nickname links public posts and comments. Identities, interactions and moderation records persist. Wall chats expire after 24 hours and messages are cleared after closure. Reports can retain content or up to ten messages, normally for seven days. Notifications last 30 days.",
     ],

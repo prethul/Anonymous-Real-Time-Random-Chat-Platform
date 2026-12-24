@@ -1,0 +1,237 @@
+.group-lobby {
+  width: min(92%, 720px);
+  padding-block: 32px 60px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.group-lobby h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+}
+.group-lobby h2 {
+  font-size: 20px;
+  margin: 28px 0 14px;
+}
+.group-lobby dialog h2 {
+  margin: 0 0 16px;
+}
+.group-tools,
+.group-lobby li,
+.group-lobby li span,
+.group-actions,
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.group-tools {
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.group-tools button,
+.group-lobby li button {
+  min-height: 44px;
+}
+.group-lobby li,
+.empty-rooms {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+.group-lobby li strong {
+  flex: 1;
+  min-width: 0;
+}
+.group-lobby li span {
+  color: var(--muted);
+  font-size: 14px;
+  gap: 5px;
+}
+.group-lobby li button {
+  min-width: 75px;
+  color: var(--accent);
+}
+.empty-rooms {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 46px 12px;
+  text-align: center;
+}
+.empty-rooms svg {
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.empty-rooms small,
+.member-row small {
+  color: var(--muted);
+}
+.group-room .group-title {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  justify-content: stretch;
+  gap: 3px;
+  padding: 0;
+  text-align: left;
+}
+.group-title b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-title small {
+  flex-wrap: wrap;
+}
+.group-actions button {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 6px 10px;
+  color: var(--muted);
+}
+.group-room .thread-start {
+  margin: 16px auto;
+  padding: 3px 10px;
+}
+.group-room .messages {
+  padding-bottom: 14px;
+}
+.group-room .typing {
+  height: auto;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.group-sender {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.group-room [data-color] {
+  color: light-dark(var(--day), var(--night));
+}
+.group-room [data-color="0"] {
+  --day: #654397;
+  --night: #cfb6fd;
+}
+.group-room [data-color="1"] {
+  --day: #176b58;
+  --night: #81d6c2;
+}
+.group-room [data-color="2"] {
+  --day: #94406a;
+  --night: #ffa9d2;
+}
+.group-room [data-color="3"] {
+  --day: #315d93;
+  --night: #a9ccff;
+}
+.group-room [data-color="4"] {
+  --day: #885325;
+  --night: #ffca90;
+}
+.group-room [data-color="5"] {
+  --day: #59681f;
+  --night: #d1e598;
+}
+.member-sheet p {
+  overflow-wrap: anywhere;
+}
+.member-row {
+  border-top: 1px solid var(--stroke);
+  padding: 10px 0;
+  gap: 6px;
+}
+.member-row span {
+  background: var(--soft);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+}
+.member-row strong {
+  margin-right: auto;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.member-row button {
+  padding: 4px 8px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.group-room dialog,
+.group-lobby dialog {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.group-room [role="alert"],
+.group-lobby [role="alert"] {
+  color: light-dark(#a3233d, #ffa1b8);
+}
+@media (max-width: 720px) {
+  .group-room .chathead {
+    gap: 6px;
+  }
+  .group-room .group-title {
+    flex-basis: 45%;
+  }
+  .group-room .group-title b {
+    font-size: 16px;
+  }
+  .group-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .group-actions button {
+    padding: 4px;
+    min-height: 38px;
+  }
+  .group-room dialog:has(.member-sheet) {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    padding: 16px 14px max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 480px) {
+  .group-lobby {
+    padding-block: 15px 36px;
+  }
+  .group-lobby > .group-tools button {
+    width: 100%;
+  }
+  .group-lobby li {
+    padding: 12px;
+    gap: 7px;
+  }
+  .group-lobby li span svg {
+    display: none;
+  }
+  .member-row button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 480px) {
+  .group-room .privacy-line {
+    display: none;
+  }
+  .group-room .typing {
+    min-height: 22px;
+  }
+  .group-room .chathead {
+    gap: 1px;
+  }
+  .group-actions button {
+    min-height: 32px;
+  }
+}

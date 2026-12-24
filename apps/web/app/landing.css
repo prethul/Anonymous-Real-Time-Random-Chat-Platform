@@ -518,3 +518,121 @@
     transition: none !important;
   }
 }
+
+.chat-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  animation: landing-rise 0.75s both;
+}
+.chat-options section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: clamp(12px, 1.25vw, 20px);
+  border: 1px solid var(--stroke);
+  border-radius: 21px;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+}
+.chat-options section + section {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--stroke));
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+.chat-options section > svg,
+.chat-options section > div {
+  color: var(--accent);
+}
+.chat-options section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.chat-options span {
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--soft);
+  padding: 3px 6px;
+  border-radius: 20px;
+}
+.chat-options h2 {
+  font-size: clamp(17px, 1.4vw, 21px);
+  margin: 12px 0 4px;
+}
+.chat-options small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+.chat-options :is(.start-chat, .explore) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 620;
+  min-height: 45px;
+  padding: 10px 4px;
+  border-radius: 13px;
+  margin-top: auto;
+}
+.chat-options .explore {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  transition: background 0.2s;
+}
+.chat-options .explore:hover {
+  background: var(--soft);
+}
+.chat-options :is(.start-chat, .explore) svg {
+  width: 16px;
+}
+@media (min-width: 761px) and (max-width: 950px) {
+  .chat-options {
+    gap: 7px;
+  }
+  .chat-options section {
+    padding: 9px;
+  }
+  .chat-options :is(.start-chat, .explore) svg {
+    display: none;
+  }
+  .chat-options span {
+    font-size: 10px;
+    padding: 3px;
+  }
+}
+@media (max-width: 760px) {
+  .chat-options {
+    grid-template-columns: 1fr;
+  }
+  .chat-options section {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 14px;
+    position: relative;
+  }
+  .chat-options h2 {
+    margin: 0;
+  }
+  .chat-options span {
+    position: absolute;
+    right: 12px;
+    top: 14px;
+  }
+  .chat-options small,
+  .chat-options :is(.start-chat, .explore) {
+    grid-column: 1/-1;
+    font-size: 15px;
+  }
+  .chat-options small {
+    font-size: 14px;
+    margin: 2px 0 7px;
+  }
+}

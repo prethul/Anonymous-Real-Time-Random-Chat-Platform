@@ -381,3 +381,169 @@ test("only receipts and active hearts count, even beyond the history buffer", as
   assert.equal(memory.seconds, 47);
   assert.equal(current.history.length, 0);
 });
+
+type GroupState = import("@ochena/shared").GroupState;
+type GroupSummary = import("@ochena/shared").GroupSummary;
+const consentGroup = { adult: true, rules: true };
+async function groupGuest(token?: string) {
+  const guest = await client(token);
+  const state = {
+    ...guest,
+    room: null as GroupState | null,
+    rooms: [] as GroupSummary[],
+    lines: [] as string[],
+    typing: [] as string[],
+    call: (payload: object): Promise<string | null> =>
+      guest.s.timeout(3000).emitWithAck("group", payload),
+  };
+  guest.s.on("group:state", (r) => (state.room = r));
+  guest.s.on("group:list", (r) => (state.rooms = r));
+  guest.s.on("group:line", (_, l) => state.lines.push(l.text));
+  guest.s.on("group:typing", (_, id) => state.typing.push(id));
+  assert.equal(await state.call({ op: "sync" }), null);
+  return state;
+}
+test("group capacity is atomic, chat is isolated, duplicates are safe and a dropped seat resumes", async () => {
+  const [owner, ...guests] = await Promise.all(
+    Array.from({ length: 8 }, () => groupGuest()),
+  );
+  assert.equal(
+    await owner.call({
+      op: "create",
+      name: "Friends",
+      private: false,
+      ...consentGroup,
+    }),
+    null,
+  );
+  const room = owner.room!.id;
+  const enter = { op: "join", code: room, ...consentGroup };
+  const results = await Promise.all(guests.map((g) => g.call(enter)));
+  assert.equal(results.filter((x) => x === "full").length, 2);
+  const members = [owner, ...guests.filter((g) => g.room)];
+  const outsiders = guests.filter((g) => !g.room);
+  assert.equal(members.length, 6);
+  assert.equal(new Set(members.map((g) => g.room!.me)).size, 6);
+  assert.equal(await owner.call(enter), "busy");
+  assert.equal(
+    await outsiders[0].call({ op: "random", ...consentGroup }),
+    "empty",
+  );
+  assert.equal(
+    await outsiders[1].call({
+      op: "create",
+      name: "Elsewhere",
+      private: false,
+      ...consentGroup,
+    }),
+    null,
+  );
+  const send = { op: "send", room, nonce: randomUUID(), text: "hello" };
+  for (const o of outsiders) {
+    assert.equal(await o.call(send), "stale");
+    assert.equal(await o.call({ op: "typing", room, active: true }), "stale");
+  }
+  await Promise.all(
+    members.map(async (g, i) =>
+      assert.equal(await g.call({ ...send, text: "hello " + i }), null),
+    ),
+  );
+  assert.equal(await owner.call({ ...send, text: "hello 0" }), null);
+  assert.equal(await owner.call({ op: "typing", room, active: true }), null);
+  await wait(60);
+  for (const g of members) {
+    assert.equal(g.room!.members.length, 6);
+    assert.equal(g.lines.length, 6);
+    assert.equal(new Set(g.lines).size, 6);
+    if (g !== owner) assert.deepEqual(g.typing, [owner.room!.me]);
+  }
+  for (const g of outsiders) {
+    assert.deepEqual(g.lines, []);
+    assert.deepEqual(g.typing, []);
+  }
+  const id = owner.room!.me;
+  owner.s.disconnect();
+  await wait(65);
+  assert.equal(await outsiders[0].call(enter), "full");
+  const resumed = await groupGuest(owner.token);
+  assert.equal(resumed.room!.me, id);
+  assert.equal(
+    resumed.room!.lines.filter((x) => x.kind === "message").length,
+    6,
+  );
+  resumed.s.disconnect();
+  await wait(1650);
+  assert.equal(await outsiders[0].call(enter), null);
+  assert.equal(outsiders[0].room!.lines.length, 1);
+  assert.equal(outsiders[0].room!.members.length, 6);
+  await Promise.all(guests.map((g) => g.call({ op: "close" })));
+});
+test("private group invite, safety, block, report evidence, random public join and grace expiry", async () => {
+  const [a, b, c] = await Promise.all([
+    groupGuest(),
+    groupGuest(),
+    groupGuest(),
+  ]);
+  const create = {
+    op: "create",
+    name: "Tea club",
+    private: true,
+    ...consentGroup,
+  };
+  assert.equal(await a.call({ ...create, adult: false }), "invalid");
+  assert.equal(await a.call({ ...create, name: "example.com" }), "private");
+  assert.equal(await a.call(create), null);
+  const { id: room, code, me } = a.room!;
+  assert.match(code, /^[a-f0-9]{64}$/);
+  assert.deepEqual(b.rooms, []);
+  assert.equal(await b.call({ op: "random", ...consentGroup }), "empty");
+  const enter = { op: "join", code, ...consentGroup };
+  assert.equal(await b.call({ ...enter, code: room }), "closed");
+  assert.equal(await b.call(enter), null);
+  assert.equal(await c.call(enter), null);
+  const send = (text: string) => ({
+    op: "send",
+    text,
+    room,
+    nonce: randomUUID(),
+  });
+  assert.equal(await a.call(send("example.com")), "private");
+  assert.equal(await c.call(send("unrelated")), null);
+  assert.equal(await a.call(send("test evidence")), null);
+  assert.equal(await a.call(send("test evidence")), null);
+  assert.equal(await a.call(send("test evidence")), "repeat");
+  assert.equal(await a.call(send("burst")), "limit");
+  const description = randomUUID();
+  assert.equal(
+    await b.call({
+      op: "report",
+      room,
+      target: me,
+      reason: "Spam",
+      description,
+    }),
+    null,
+  );
+  assert.equal(b.room, null);
+  assert.equal(await b.call(enter), "closed");
+  const report = await db.report.findFirstOrThrow({
+    where: { optionalDescription: description },
+    include: { evidence: true },
+  });
+  assert.match(JSON.stringify(report.evidence), /test evidence/);
+  assert.doesNotMatch(JSON.stringify(report.evidence), /unrelated/);
+  await db.report.delete({ where: { id: report.id } });
+  assert.equal(await c.call({ op: "block", room, target: me }), null);
+  assert.equal(await c.call(enter), "closed");
+  assert.equal(await a.call({ op: "leave", room }), null);
+  assert.equal(await a.call(enter), "closed");
+  assert.equal(await b.call({ ...create, private: false }), null);
+  assert.equal(await c.call({ op: "random", ...consentGroup }), null);
+  assert.equal(c.room!.id, b.room!.id);
+  b.s.disconnect();
+  c.s.disconnect();
+  await wait(1650);
+  assert.deepEqual(a.rooms, []);
+  const d = await groupGuest();
+  assert.deepEqual(d.rooms, []);
+});
