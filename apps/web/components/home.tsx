@@ -94,7 +94,7 @@ export function Modal({
     </dialog>
   );
 }
-const interestIcons = {
+export const interestIcons = {
   Music,
   Movies: Clapperboard,
   Gaming: Gamepad2,
