@@ -25,7 +25,7 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
         await music.click();
       for (const box of await tab.getByRole("checkbox").all())
         await box.check();
-      await tab.getByText("Find someone", { exact: true }).click();
+      await tab.getByText("Find Someone to Chat", { exact: true }).click();
     }
     const trigger = page.getByTitle("Change chat background");
     const dialog = page.getByRole("dialog");

@@ -64,12 +64,63 @@ test("campus themes and responsive start button", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(campus).toHaveCSS("transition-duration", "0s");
   await page.locator(".start-chat").click();
-  await expect(page.locator(".consent-portraits img")).toHaveCount(2);
+  await expect(
+    page.getByRole("dialog", { name: "Start a Conversation" }),
+  ).toBeVisible();
   await page
-    .locator(".consent-portraits img")
-    .evaluateAll((images) =>
-      Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
-    );
+    .getByAltText("Uttara University")
+    .evaluate((img) => (img as HTMLImageElement).decode());
+});
+test("pre-chat topics, required consent, dismissal and responsive layout", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText(/\d+ online/)).toBeVisible();
+  const start = page.getByRole("button", { name: "Start Chatting" });
+  const dialog = page.getByRole("dialog", { name: "Start a Conversation" });
+  const topics = dialog.getByRole("group").getByRole("button");
+  const boxes = dialog.getByRole("checkbox");
+  const submit = dialog.getByRole("button", { name: "Find Someone to Chat" });
+  await start.click();
+  await expect(topics).toHaveCount(15);
+  await expect(dialog.locator('[aria-pressed="true"]')).toHaveCount(0);
+  for (const box of await boxes.all()) await expect(box).not.toBeChecked();
+  await submit.click();
+  await expect(boxes.first()).toBeFocused();
+  await boxes.first().check();
+  await submit.click();
+  await expect(boxes.last()).toBeFocused();
+  await expect(dialog).toBeVisible();
+  for (const n of [0, 2, 4]) await topics.nth(n).click();
+  await expect(topics.nth(1)).toBeDisabled();
+  await expect(dialog.locator('[aria-pressed="true"]')).toHaveCount(3);
+  await topics.nth(2).click();
+  await expect(topics.nth(1)).toBeEnabled();
+  for (const width of [1280, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await page.screenshot({ path: "test-results/prechat-" + width + ".png" });
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport({ ratio: 1 });
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(start).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByTitle("Theme").click();
+  await start.click();
+  await expect(dialog).toBeVisible();
+  await expect(boxes.first()).not.toBeChecked();
+  await expect(boxes.last()).not.toBeChecked();
+  await expect(dialog).toHaveCSS("background-color", "rgb(16, 30, 62)");
+  await dialog.screenshot({
+    path: "test-results/prechat-dark.png",
+    animations: "disabled",
+  });
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(start).toBeFocused();
 });
 async function enter(page: Page) {
   await page.getByText("Start Chatting").click();
@@ -77,7 +128,7 @@ async function enter(page: Page) {
   if ((await music.getAttribute("aria-pressed")) !== "true")
     await music.click();
   for (const el of await page.getByRole("checkbox").all()) await el.check();
-  await page.getByText("Find someone", { exact: true }).click();
+  await page.getByText("Find Someone to Chat", { exact: true }).click();
 }
 test("responsive landing, consent, chat, reload, block and moderation", async ({
   page,

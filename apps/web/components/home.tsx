@@ -8,12 +8,27 @@ import {
   UsersRound,
   Users,
   Megaphone,
+  Check,
+  Music,
+  Clapperboard,
+  Gamepad2,
+  Cpu,
+  CodeXml,
+  Volleyball,
+  Trophy,
+  Sparkles,
+  BookOpen,
+  Plane,
+  GraduationCap,
+  BriefcaseBusiness,
+  Utensils,
+  Languages,
+  MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
-
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { interests, join, Selection } from "@ochena/shared";
 import { brand, bnInterests, pages } from "../lib/copy";
@@ -22,26 +37,50 @@ import { Art } from "./art";
 export function Modal({
   children,
   close,
+  preChat = false,
 }: {
   children: React.ReactNode;
   close: () => void;
+  preChat?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const reduced = useReducedMotion();
+  const [closing, setClosing] = useState(false);
+  function dismiss() {
+    if (!preChat) return close();
+    if (!reduced) return setClosing(true);
+    finishClose();
+  }
+  function finishClose() {
+    ref.current?.close();
+    close();
+  }
   const notice = useChat((s) => s.notice);
   const english = useChat((s) => s.en);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      className={preChat ? "pre-chat" : undefined}
+      data-closing={closing || undefined}
+      aria-labelledby={preChat ? "pre-chat-title" : undefined}
+      onCancel={(e) => {
+        if (preChat) e.preventDefault();
+        dismiss();
+      }}
+    >
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={preChat && reduced ? false : { opacity: 0, y: 14 }}
+        animate={closing ? { opacity: 0, y: 8 } : { opacity: 1, y: 0 }}
+        transition={preChat ? { duration: closing ? 0.14 : 0.2 } : undefined}
+        onAnimationComplete={closing ? finishClose : undefined}
       >
         <button
           className="close"
-          aria-label={useChat((s) => s.en) ? "Close" : "বন্ধ করুন"}
-          onClick={close}
+          aria-label={english ? "Close" : "বন্ধ করুন"}
+          onClick={dismiss}
         >
           <X />
         </button>
@@ -55,6 +94,23 @@ export function Modal({
     </dialog>
   );
 }
+const interestIcons = {
+  Music,
+  Movies: Clapperboard,
+  Gaming: Gamepad2,
+  Technology: Cpu,
+  Programming: CodeXml,
+  Football: Volleyball,
+  Cricket: Trophy,
+  Anime: Sparkles,
+  Books: BookOpen,
+  Travel: Plane,
+  "University Life": GraduationCap,
+  Career: BriefcaseBusiness,
+  Food: Utensils,
+  "English Practice": Languages,
+  "Random Talk": MessagesSquare,
+};
 const features = [
   {
     icon: MessageCircleMore,
@@ -181,27 +237,46 @@ export function Home() {
       </div>
 
       {open && (
-        <Modal close={() => show(false)}>
-          <div className="consent-portraits" aria-hidden>
-            {["boy", "girl"].map((person) => (
-              <Image
-                key={person}
-                src={"/rooftop/" + person + ".png"}
-                width={52}
-                height={52}
-                alt=""
-              />
-            ))}
+        <Modal preChat close={() => show(false)}>
+          <div className="consent-brand">
+            <Image
+              src="/campus/uu-logo.png"
+              width={351}
+              height={135}
+              alt="Uttara University"
+              unoptimized
+            />
+            <div>
+              {brand.name}
+              <small>
+                {en
+                  ? "Independent student community"
+                  : "স্বাধীন শিক্ষার্থী কমিউনিটি"}
+              </small>
+            </div>
           </div>
-          <h2>{en ? "Before you chat" : "কথা শুরুর আগে"}</h2>
-          <p>
+          <div className="consent-intro">
+            <div className="consent-bubble" aria-hidden>
+              <MessageCircleMore />
+            </div>
+            <h2 id="pre-chat-title">
+              {en ? "Start a Conversation" : "কথা শুরু করুন"}
+            </h2>
+            <p>
+              {en
+                ? "Choose a few topics to find a better match."
+                : "পছন্দের কিছু বিষয় বেছে নিলে মিল খুঁজে পাওয়া সহজ হবে।"}
+            </p>
+          </div>
+          <p id="interest-help">
             {en
-              ? "Optional • Choose up to 3 interests"
+              ? "Optional · Choose up to 3 interests"
               : "চাইলে ৩টি পর্যন্ত আগ্রহ বেছে নিন"}
           </p>
-          <div className="chips">
+          <div className="chips" role="group" aria-labelledby="interest-help">
             {interests.map((item, n) => {
               const on = chosen.includes(item);
+              const Icon = on ? Check : interestIcons[item];
               return (
                 <motion.button
                   whileTap={{ scale: 0.94 }}
@@ -214,14 +289,20 @@ export function Home() {
                     )
                   }
                 >
-                  {en ? item : bnInterests[n]}
+                  <Icon size={16} aria-hidden /> {en ? item : bnInterests[n]}
                 </motion.button>
               );
             })}
           </div>
-          <p>
-            {pages.guidelines[1][i]} {pages.guidelines[2][i]}
-          </p>
+          <section className="consent-rules">
+            <ShieldCheck size={22} aria-hidden />
+            <div>
+              <h3>{pages.guidelines[0][i]}</h3>
+              <p>
+                {pages.guidelines[1][i]} {pages.guidelines[2][i]}
+              </p>
+            </div>
+          </section>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -251,10 +332,10 @@ export function Home() {
                 ? "I accept the community guidelines"
                 : "আমি কমিউনিটির নিয়ম মেনে চলব"}
             </label>
-            <button className="primary w-full mt-5" disabled={!ready}>
+            <button className="consent-submit" disabled={!ready}>
               {ready
                 ? en
-                  ? "Find someone"
+                  ? "Find Someone to Chat"
                   : "কাউকে খুঁজুন"
                 : en
                   ? "Connecting…"

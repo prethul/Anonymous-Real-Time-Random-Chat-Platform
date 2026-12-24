@@ -20,7 +20,7 @@ async function enter(page: Page) {
   if ((await music.getAttribute("aria-pressed")) !== "true")
     await music.click();
   for (const box of await page.getByRole("checkbox").all()) await box.check();
-  await page.getByText("Find someone", { exact: true }).click();
+  await page.getByText("Find Someone to Chat", { exact: true }).click();
 }
 
 function counts(page: Page) {
