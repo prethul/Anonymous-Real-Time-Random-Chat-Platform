@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -62,22 +62,42 @@ export function Shell({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = en ? "en" : "bn";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark, en]);
-  const searching = path === "/chat" && stage === "search";
   const compact = path === "/chat" && stage === "chat";
+  const shell = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // iOS can move and shrink the visual viewport without resizing the page.
+    const viewport = window.visualViewport;
+    const element = shell.current;
+    if (!compact || !viewport || !element) return;
+    const resize = () => {
+      if (viewport.scale !== 1) return;
+      element.style.setProperty("--chat-height", viewport.height + "px");
+      element.style.setProperty("--chat-offset", viewport.offsetTop + "px");
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+      element.style.removeProperty("--chat-height");
+      element.style.removeProperty("--chat-offset");
+    };
+  }, [compact]);
   return (
     <MotionConfig reducedMotion="user">
-      <div className={"shell " + (compact ? "compact" : "")}>
+      <div ref={shell} className={"shell " + (compact ? "compact" : "")}>
         {!admin && !compact && (
           <header>
             <Link href="/" className="brand">
               <motion.img
                 whileHover={{ rotate: -12 }}
-                width={searching ? 351 : 41}
-                height={searching ? 135 : 41}
-                src={searching ? "/campus/uu-logo.png" : "/icon.svg"}
-                alt={searching ? "Uttara University" : ""}
+                width="41"
+                height="41"
+                src="/icon.svg"
+                alt=""
               />
-              {searching ? <span>{brand.name}</span> : brand.name}
+              <span>{brand.name}</span>
             </Link>
             <nav>
               <span className="online" aria-live="polite">
@@ -137,6 +157,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
             </div>
+            <span>
+              © {new Date().getFullYear()} {brand.name}
+            </span>
             <span className="developer-credit">Developed by prethul</span>
           </footer>
         )}

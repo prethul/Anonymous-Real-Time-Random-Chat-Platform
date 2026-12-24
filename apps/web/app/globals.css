@@ -369,14 +369,7 @@ textarea {
     padding: 20px;
   }
 }
-@media (max-width: 420px) {
-  .brand {
-    max-width: 122px;
-  }
-  nav {
-    flex-shrink: 0;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,
@@ -392,6 +385,48 @@ textarea {
 .wall .modal-feedback {
   display: block;
 }
+.wall-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  text-align: left;
+  margin: 18px 0 0;
+  padding: 12px 17px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  border: 1px solid var(--stroke);
+  color: var(--accent);
+  transition:
+    transform 0.25s,
+    background 0.35s;
+  animation: landing-rise 0.8s both;
+}
+.wall-entry:hover {
+  transform: translateY(-2px);
+  background: var(--card);
+}
+.wall-entry small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.wall-entry span {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  .modal-feedback {
+    display: none;
+  }
+  .wall .modal-feedback {
+    display: block;
+  }
+  .wall-entry {
+    width: 100%;
+    margin-top: 12px;
+  }
+}
 @media (max-width: 440px) {
   nav .wall-link {
     padding: 5px;
@@ -401,5 +436,36 @@ textarea {
   header:has(.wall-link) {
     gap: 4px;
     width: 97% !important;
+  }
+}
+
+.pre-chat .chips button,
+.waiting .chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 420px) {
+  .brand {
+    flex: 0 0 min-content;
+  }
+  .brand span {
+    font-size: min(4.3vw, 16px);
+  }
+  header .brand img {
+    width: clamp(22px, calc(25vw - 58px), 31px);
+  }
+  header nav :is(button, a) {
+    padding-inline: clamp(4px, calc(6vw - 15px), 8px);
+  }
+  header nav .online {
+    padding-inline: 2px;
+    margin: 0;
+  }
+  header nav {
+    min-width: 0;
+  }
+  header .online {
+    min-width: min-content;
   }
 }

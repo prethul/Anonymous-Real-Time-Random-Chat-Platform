@@ -1,5 +1,5 @@
 import { interests } from "@ochena/shared";
-import { bnInterests } from "../lib/copy";
+import { interestLabel } from "../lib/copy";
 
 // Two cups of tea, drawn once for the wait and the first hello.
 export function Tea() {
@@ -141,7 +141,7 @@ export function Hello({
   choose: (text: string) => void;
 }) {
   const labels = common.map((v) =>
-    en ? v : (bnInterests[interests.findIndex((x) => x === v)] ?? v),
+    interestLabel(v, en, interests.findIndex((x) => x === v)),
   );
   const shared = labels.length
     ? (en ? "You both picked " : "দুজনেরই পছন্দ ") + labels.join(" · ")

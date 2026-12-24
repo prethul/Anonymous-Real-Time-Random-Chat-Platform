@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
+import { topicLabel } from "../../lib/copy";
 import Link from "next/link";
 import { Modal } from "../../components/home";
 import Inbox, { useInbox } from "./inbox";
@@ -130,7 +131,7 @@ function Editor({
           >
             {guest.categories.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.icon} {c.name}
+                {c.icon} {topicLabel(c.name)}
               </option>
             ))}
           </select>
@@ -238,7 +239,9 @@ function Card({
           </strong>
           <small className="block">{relative(item.created)}</small>
         </div>
-        {item.category && <span className="wall-badge">{item.category}</span>}
+        {item.category && (
+          <span className="wall-badge">{topicLabel(item.category)}</span>
+        )}
         <button
           className="ml-auto"
           aria-label="More options"
@@ -551,7 +554,7 @@ export default function Wall() {
                               filter(c.name === "All" ? undefined : c.name)
                             }
                           >
-                            {c.icon} {c.name}
+                            {c.icon} {topicLabel(c.name)}
                           </button>
                         ),
                       )}

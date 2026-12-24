@@ -2,16 +2,33 @@ const configuredName = process.env.NEXT_PUBLIC_APP_NAME?.trim();
 export const brand = {
   // Existing deployments may still have the original name in their build settings.
   name:
-    !configuredName || /^(ochena|strangers meet)$/i.test(configuredName)
-      ? "UU Connecting"
+    !configuredName ||
+    /^(ochena|strangers meet|uu connecting)$/i.test(configuredName)
+      ? "Let's-ConnectBD"
       : configuredName,
   tagline: [
-    "উত্তরা বিশ্ববিদ্যালয়ের শিক্ষার্থীদের আড্ডা, গল্প আর একে অপরের আরও কাছে থাকার জায়গা।",
-    "A student community to connect, chat, share, and stay closer at Uttara University.",
+    "কিছু গল্প শুরু হয় অচেনা কারো সাথে।",
+    "Every conversation starts with a stranger.",
+  ],
+  title: [
+    ["দুজন অচেনা।", "একটা হ্যালো।"],
+    ["Two strangers.", "One hello."],
+  ],
+  subtitle: [
+    "পরিচয় গোপন রেখে বাংলাদেশের কারও সাথে কথা বলুন। নিবন্ধন লাগবে না।",
+    "Chat anonymously with someone in Bangladesh. No sign-up needed.",
   ],
   cta: ["কথা শুরু করুন", "Start Chatting"],
 };
-export const bnInterests = [
+export function interestLabel(item: string, en: boolean, index: number) {
+  if (!en) return bnInterests[index] ?? item;
+  return topicLabel(item);
+}
+// Keep the stored category and matchmaking values unchanged.
+export function topicLabel(item: string) {
+  return item === "University Life" ? "Study Life" : item;
+}
+const bnInterests = [
   "গান",
   "সিনেমা",
   "গেমিং",
@@ -22,7 +39,7 @@ export const bnInterests = [
   "অ্যানিমে",
   "বই",
   "ভ্রমণ",
-  "বিশ্ববিদ্যালয় জীবন",
+  "পড়াশোনা",
   "ক্যারিয়ার",
   "খাবার",
   "ইংরেজি চর্চা",

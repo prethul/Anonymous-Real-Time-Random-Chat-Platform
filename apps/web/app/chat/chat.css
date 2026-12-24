@@ -63,7 +63,8 @@
   outline: none;
 }
 .shell.compact {
-  height: 100dvh;
+  height: var(--chat-height, 100dvh);
+  top: var(--chat-offset, 0px);
   min-height: 0;
 }
 .compact > [role="status"] {

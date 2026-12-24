@@ -75,3 +75,49 @@ test("Wall persists across reload, adapts to mobile and syncs two guests", async
     await b.close();
   }
 });
+
+test("mobile guests can share a lost connection on the Wall", async ({
+  browser,
+}) => {
+  expect(["localhost", "127.0.0.1"]).toContain(
+    new URL(process.env.DATABASE_URL!).hostname,
+  );
+  const pages = await Promise.all(
+    [320, 390].map((width) =>
+      browser.newPage({
+        viewport: { width, height: 740 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      }),
+    ),
+  );
+  try {
+    for (const tab of pages) {
+      await tab.goto("/");
+      await expect(tab.locator(".start-chat")).toBeVisible();
+      await tab.locator(".wall-entry").tap();
+      await expect(tab.getByLabel("Post text")).toBeVisible();
+      expect(
+        await tab.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(tab.viewportSize()!.width);
+    }
+    const [author, reader] = pages;
+    const category = author.getByLabel("Post category");
+    await expect(
+      category.locator('option[value="University Life"]'),
+    ).toContainText("Study Life");
+    await category.selectOption("University Life");
+    const message =
+      "Lost connection while chatting about study tips " +
+      Math.random().toString(36).slice(2).replace(/[0-9]/g, "a");
+    await author.getByLabel("Post text").fill(message);
+    await author.getByRole("button", { name: "Post", exact: true }).tap();
+    const post = reader.locator("article").filter({ hasText: message });
+    await expect(post).toContainText("Study Life");
+    await reader.getByRole("button", { name: /Study Life/ }).tap();
+    await expect(post).toBeVisible();
+  } finally {
+    await Promise.all(pages.map((tab) => tab.close()));
+  }
+});

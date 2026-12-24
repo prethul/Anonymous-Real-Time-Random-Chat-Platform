@@ -8,7 +8,7 @@ dotenv.config({ path: "apps/server/.env", quiet: true });
 const db = new PrismaClient();
 async function english(page: Page) {
   await page.goto("/");
-  await expect(page).toHaveTitle("UU Connecting");
+  await expect(page).toHaveTitle("Let's-ConnectBD");
   await expect(page.getByText("Start Chatting")).toBeVisible();
   await page.getByRole("button", { name: "বাংলা", exact: true }).click();
   await page.reload();
@@ -16,22 +16,19 @@ async function english(page: Page) {
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/\d+ online/)).toBeVisible();
 }
-test("campus themes and responsive start button", async ({ page }) => {
+test("rooftop themes and responsive start button", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
   await english(page);
-  const scene = page.locator(".campus-scene");
-  const campus = scene.locator(".campus-photo");
-  await expect(campus).toHaveCSS("transition-duration", "0.8s");
+  const scene = page.locator(".rooftop");
+  const night = scene.locator(".sky-night");
+  await expect(night).toHaveCSS("transition-duration", "1.6s");
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await page.getByTitle("Theme").click();
-    await expect(campus).toHaveCSS(
-      "filter",
-      theme === "dark" ? /brightness\(0.52\)/ : /brightness\(1.06\)/,
-    );
+    await expect(night).toHaveCSS("opacity", theme === "dark" ? "1" : "0");
     for (const width of [320, 360, 390, 650, 768, 801, 1024, 1440]) {
       await page.setViewportSize({ width, height: 810 });
       await scene
@@ -39,17 +36,20 @@ test("campus themes and responsive start button", async ({ page }) => {
         .evaluateAll((images) =>
           Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
         );
-      await expect(
-        page.getByRole("heading", { name: "UU Connecting" }),
-      ).toBeInViewport();
-      await expect(page.locator(".campus-features li")).toHaveCount(4);
-      for (const selector of [
-        ".start-chat",
-        ".wall-entry",
-        ".student-left",
-        ".student-right",
-      ]) {
-        await expect(page.locator(selector)).toBeInViewport({ ratio: 0.7 });
+      const counter = page.locator(".online");
+      expect(
+        await counter.evaluate(
+          (el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      ).toBeLessThan(3);
+      const art = await scene.boundingBox();
+      const intro = await page.locator(".intro").boundingBox();
+      const button = await page.locator(".start-chat").boundingBox();
+      if (width < 760) {
+        expect(art!.y + art!.height).toBeLessThan(intro!.y);
+        expect(button!.width).toBeCloseTo(intro!.width, 0);
+      } else {
+        expect(art!.x).toBeGreaterThan(intro!.x + intro!.width);
       }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -62,14 +62,17 @@ test("campus themes and responsive start button", async ({ page }) => {
   }
   expect(errors).toEqual([]);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(campus).toHaveCSS("transition-duration", "0s");
+  await expect(night).toHaveCSS("transition-duration", "0s");
   await page.locator(".start-chat").click();
   await expect(
-    page.getByRole("dialog", { name: "Start a Conversation" }),
+    page.getByRole("dialog", { name: "Before you chat" }),
   ).toBeVisible();
+  await expect(page.locator(".consent-portraits img")).toHaveCount(2);
   await page
-    .getByAltText("Uttara University")
-    .evaluate((img) => (img as HTMLImageElement).decode());
+    .locator(".consent-portraits img")
+    .evaluateAll((images) =>
+      Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
+    );
 });
 test("pre-chat topics, required consent, dismissal and responsive layout", async ({
   page,
@@ -77,7 +80,7 @@ test("pre-chat topics, required consent, dismissal and responsive layout", async
   await page.goto("/");
   await expect(page.getByText(/\d+ online/)).toBeVisible();
   const start = page.getByRole("button", { name: "Start Chatting" });
-  const dialog = page.getByRole("dialog", { name: "Start a Conversation" });
+  const dialog = page.getByRole("dialog", { name: "Before you chat" });
   const topics = dialog.getByRole("group").getByRole("button");
   const boxes = dialog.getByRole("checkbox");
   const submit = dialog.getByRole("button", { name: "Find Someone to Chat" });
@@ -114,7 +117,7 @@ test("pre-chat topics, required consent, dismissal and responsive layout", async
   await expect(dialog).toBeVisible();
   await expect(boxes.first()).not.toBeChecked();
   await expect(boxes.last()).not.toBeChecked();
-  await expect(dialog).toHaveCSS("background-color", "rgb(16, 30, 62)");
+  await expect(dialog).toHaveCSS("background-color", "rgb(18, 23, 46)");
   await dialog.screenshot({
     path: "test-results/prechat-dark.png",
     animations: "disabled",
@@ -149,7 +152,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.getByTitle("Theme").click();
     async function sizes(name: string) {
-      for (const width of [360, 390, 768, 1024, 1440]) {
+      for (const width of [320, 360, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 810 });
         await expect
           .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
@@ -157,6 +160,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
         if (width === 360 || width === 1440)
           await page.screenshot({
             path: "test-results/" + name + width + ".png",
+            animations: "disabled",
             fullPage: true,
           });
       }
@@ -174,10 +178,15 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
     await page.getByText("Cancel Search").click();
     await enter(page);
     await expect(page.getByText("Cancel Search")).toBeVisible();
+    await sizes("search");
     await english(b);
     await enter(b);
     await expect(page.getByText("Stranger", { exact: true })).toBeVisible();
     await sizes("chat");
+    await page.setViewportSize({ width: 320, height: 340 });
+    await page.getByRole("textbox").focus();
+    await expect(page.getByRole("textbox")).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 810 });
     const opener = page.getByRole("button", {
       name: "What song is on repeat lately?",
     });
@@ -218,6 +227,7 @@ test("responsive landing, consent, chat, reload, block and moderation", async ({
       .first()
       .click();
     await expect(page.getByText(/বাংলা hello/)).toBeVisible();
+    await sizes("moderation");
     await page.getByText("Resolve", { exact: true }).click();
     await expect(page.getByText(/Spam · RESOLVED/).first()).toBeVisible();
     await page.getByText("Logout").click();
@@ -342,4 +352,38 @@ test("private keepsake, both export sizes, sharing and refresh during mutual con
     b.getByText("Some moments are meant to be memories."),
   ).toBeVisible();
   await b.close();
+});
+
+test("public pages, sign in and missing pages fit mobile and desktop", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of [
+    "/",
+    "/chat",
+    "/wall",
+    "/about",
+    "/privacy",
+    "/terms",
+    "/guidelines",
+    "/safety",
+    "/problem",
+    "/admin",
+    "/missing-page",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(
+      /Uttara University|UU Connecting|Strangers Meet/i,
+    );
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await page.evaluate(() => document.fonts.ready);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+          message: path + " width " + width,
+        })
+        .toBeLessThanOrEqual(width);
+    }
+  }
 });

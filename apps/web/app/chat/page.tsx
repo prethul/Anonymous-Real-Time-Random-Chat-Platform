@@ -1,5 +1,5 @@
 "use client";
-import { CampusSearch } from "./search";
+import { Search } from "./search";
 import "./chat.css";
 import "./wallpaper.css";
 import "./search.css";
@@ -17,7 +17,7 @@ export default function Conversation() {
   if (ending) return <AfterChat key={ending.room} ending={ending} />;
   if (stage === "search")
     return (
-      <CampusSearch
+      <Search
         cancel={() => {
           delete sessionStorage.searching;
           if (socket.connected) socket.emit("queue:leave", { since });

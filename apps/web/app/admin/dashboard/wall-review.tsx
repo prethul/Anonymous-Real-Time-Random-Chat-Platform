@@ -1,4 +1,5 @@
 "use client";
+import { topicLabel } from "../../../lib/copy";
 import { useState } from "react";
 type Review = {
   stats: Record<string, number>;
@@ -133,7 +134,8 @@ export function WallReview({
                 })
               }
             >
-              {c.name} ({c._count.entries}) · {c.enabled ? "Disable" : "Enable"}
+              {topicLabel(c.name)} ({c._count.entries}) ·{" "}
+              {c.enabled ? "Disable" : "Enable"}
             </button>
           ))}
           <form
