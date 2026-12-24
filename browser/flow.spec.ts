@@ -8,7 +8,7 @@ dotenv.config({ path: "apps/server/.env", quiet: true });
 const db = new PrismaClient();
 async function english(page: Page) {
   await page.goto("/");
-  await expect(page).toHaveTitle("Strangers Meet");
+  await expect(page).toHaveTitle("UU Connecting");
   await expect(page.getByText("Start Chatting")).toBeVisible();
   await page.getByRole("button", { name: "বাংলা", exact: true }).click();
   await page.reload();
@@ -16,29 +16,40 @@ async function english(page: Page) {
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/\d+ online/)).toBeVisible();
 }
-test("rooftop themes and responsive start button", async ({ page }) => {
+test("campus themes and responsive start button", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
   await english(page);
-  const scene = page.locator(".rooftop");
-  const night = scene.locator(".sky-night");
-  await expect(night).toHaveCSS("transition-duration", "1.6s");
+  const scene = page.locator(".campus-scene");
+  const campus = scene.locator(".campus-photo");
+  await expect(campus).toHaveCSS("transition-duration", "0.8s");
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await page.getByTitle("Theme").click();
-    await expect(night).toHaveCSS("opacity", theme === "dark" ? "1" : "0");
-    for (const width of [360, 390, 768, 1024, 1440]) {
+    await expect(campus).toHaveCSS(
+      "filter",
+      theme === "dark" ? /brightness\(0.52\)/ : /brightness\(1.06\)/,
+    );
+    for (const width of [320, 360, 390, 650, 768, 801, 1024, 1440]) {
       await page.setViewportSize({ width, height: 810 });
       await scene
         .locator("img")
         .evaluateAll((images) =>
           Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
         );
-      const art = await scene.boundingBox();
-      const intro = await page.locator(".intro").boundingBox();
-      const button = await page.locator(".start-chat").boundingBox();
-      if (width < 760) {
-        expect(art!.y + art!.height).toBeLessThan(intro!.y);
-        expect(button!.width).toBeCloseTo(intro!.width, 0);
-      } else {
-        expect(art!.x).toBeGreaterThan(intro!.x + intro!.width);
+      await expect(
+        page.getByRole("heading", { name: "UU Connecting" }),
+      ).toBeInViewport();
+      await expect(page.locator(".campus-features li")).toHaveCount(4);
+      for (const selector of [
+        ".start-chat",
+        ".wall-entry",
+        ".student-left",
+        ".student-right",
+      ]) {
+        await expect(page.locator(selector)).toBeInViewport({ ratio: 0.7 });
       }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -49,8 +60,9 @@ test("rooftop themes and responsive start button", async ({ page }) => {
       });
     }
   }
+  expect(errors).toEqual([]);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(night).toHaveCSS("transition-duration", "0s");
+  await expect(campus).toHaveCSS("transition-duration", "0s");
   await page.locator(".start-chat").click();
   await expect(page.locator(".consent-portraits img")).toHaveCount(2);
   await page

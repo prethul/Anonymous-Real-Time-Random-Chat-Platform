@@ -72,6 +72,9 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
     await dialog.getByText("Dhaka Nights").click();
     await dialog.getByRole("slider", { name: "Brightness" }).press("ArrowLeft");
     await dialog.getByRole("slider", { name: "Blur" }).press("ArrowRight");
+    await expect(
+      page.locator('[data-theme-id="dhaka"]:only-child'),
+    ).toBeVisible();
     await expect(layer).toHaveCSS("opacity", "1");
     await page.screenshot({ path: "test-results/wallpaper-mobile.png" });
     await apply.click();

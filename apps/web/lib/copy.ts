@@ -2,20 +2,12 @@ const configuredName = process.env.NEXT_PUBLIC_APP_NAME?.trim();
 export const brand = {
   // Existing deployments may still have the original name in their build settings.
   name:
-    !configuredName || configuredName.toLowerCase() === "ochena"
-      ? "Strangers Meet"
+    !configuredName || /^(ochena|strangers meet)$/i.test(configuredName)
+      ? "UU Connecting"
       : configuredName,
   tagline: [
-    "কিছু গল্প শুরু হয় অচেনা কারো সাথে।",
-    "Every conversation starts with a stranger.",
-  ],
-  title: [
-    ["দুজন অচেনা।", "একটা হ্যালো।"],
-    ["Two strangers.", "One hello."],
-  ],
-  subtitle: [
-    "পরিচয় গোপন রেখে বাংলাদেশের কারও সাথে কথা বলুন। নিবন্ধন লাগবে না।",
-    "Chat anonymously with someone in Bangladesh. No sign-up needed.",
+    "উত্তরা বিশ্ববিদ্যালয়ের শিক্ষার্থীদের আড্ডা, গল্প আর একে অপরের আরও কাছে থাকার জায়গা।",
+    "A student community to connect, chat, share, and stay closer at Uttara University.",
   ],
   cta: ["কথা শুরু করুন", "Start Chatting"],
 };
