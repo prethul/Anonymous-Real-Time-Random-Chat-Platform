@@ -1,0 +1,91 @@
+.chathead .winter-toggle {
+  margin-left: auto;
+  padding: 7px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.winter-toggle + .sound-controls {
+  margin-left: 0;
+}
+.chathead .winter-toggle[aria-pressed="true"] {
+  color: #12649b;
+  background: #def2ff;
+  box-shadow: inset 0 0 0 1px #83c9f55e;
+}
+[data-theme="dark"] .chathead .winter-toggle[aria-pressed="true"] {
+  color: #b6ebff;
+  background: #193956;
+}
+
+.snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  container-type: size;
+  color: #68afdf;
+  --sky:
+    radial-gradient(ellipse at 72% 12%, #ffffff99, transparent 62%),
+    linear-gradient(160deg, #cfe8fb, #ecf7ff 60%, #d7edfc);
+}
+[data-theme="dark"] .snowfall {
+  color: #ecfaff;
+  --sky:
+    radial-gradient(ellipse at 72% 12%, #29517970, transparent 65%),
+    linear-gradient(160deg, #0a152e, #142944 64%, #0d1b34);
+}
+.snowfall::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sky);
+}
+.snowfall:has(+ .chat-wallpaper:not(:empty))::before {
+  opacity: 0.28;
+}
+.snowfall > i {
+  position: absolute;
+  top: var(--rest);
+  width: var(--size);
+  height: var(--size);
+}
+.snowfall > i:empty {
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px #7fb9dc99;
+}
+[data-theme="dark"] .snowfall > i {
+  filter: drop-shadow(0 0 3px #bdeaff88);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snowfall > i {
+    top: -20px;
+    animation-name: winter-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+@keyframes winter-fall {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(var(--drift), calc(25cqh + 6px)) rotate(23deg);
+  }
+  50% {
+    transform: translate(0, calc(50cqh + 12px)) rotate(50deg);
+  }
+  75% {
+    transform: translate(calc(-1 * var(--drift)), calc(75cqh + 18px))
+      rotate(74deg);
+  }
+  to {
+    transform: translate(0, calc(100cqh + 24px)) rotate(95deg);
+  }
+}
+@media (max-width: 720px) {
+  .snowfall > i:nth-child(n + 19) {
+    display: none;
+  }
+}

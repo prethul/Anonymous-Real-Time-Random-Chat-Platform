@@ -20,6 +20,7 @@ import { bnReasons } from "../lib/copy";
 import { Modal } from "./home";
 import { Timer } from "./timer";
 import { SoundControls } from "./sound-controls";
+import { Snowfall, WinterToggle } from "./snowfall";
 import { ChatWallpaperLayer, ChatWallpaperPicker } from "./chat-wallpaper";
 
 export function Chat({ match }: { match: Match }) {
@@ -108,6 +109,7 @@ export function Chat({ match }: { match: Match }) {
             </small>
           </div>
         </div>
+        <WinterToggle />
         <SoundControls en={en} />
         <ChatWallpaperPicker en={en} />
         <div className="actions">
@@ -150,6 +152,7 @@ export function Chat({ match }: { match: Match }) {
         </motion.div>
       )}
       <div className="message-stage">
+        <Snowfall />
         <ChatWallpaperLayer />
         <div
           className={empty ? "messages just-met" : "messages"}

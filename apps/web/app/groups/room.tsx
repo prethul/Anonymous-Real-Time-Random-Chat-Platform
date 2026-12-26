@@ -9,6 +9,7 @@ import {
 import { Composer } from "../../components/composer";
 import { Modal } from "../../components/home";
 import { SoundControls } from "../../components/sound-controls";
+import { Snowfall, WinterToggle } from "../../components/snowfall";
 import {
   ChatWallpaperLayer,
   ChatWallpaperPicker,
@@ -124,6 +125,7 @@ export function GroupRoom({
             {room.code === id ? t("Public", "পাবলিক") : t("Private", "প্রাইভেট")}
           </small>
         </button>
+        <WinterToggle />
         <SoundControls en={en} />
         <ChatWallpaperPicker en={en} />
         <div className="group-actions">
@@ -138,6 +140,7 @@ export function GroupRoom({
         </div>
       </div>
       <div className="message-stage">
+        <Snowfall />
         <ChatWallpaperLayer />
         <div
           className="messages"

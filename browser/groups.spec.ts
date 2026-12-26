@@ -36,6 +36,11 @@ test("group lobby, six participants, live chat and responsive controls", async (
     await page.getByText("Explore Rooms").click();
     await expect(page.locator(".empty-rooms")).toBeVisible();
     await create(page, false);
+    await expect(page.getByTitle("Winter Mode")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator(".group-room .snowfall")).toBeVisible();
     for (let i = 0; i < 6; i++) {
       const other = await browser.newPage();
       peers.push(other);
@@ -71,8 +76,22 @@ test("group lobby, six participants, live chat and responsive controls", async (
       await expect(p.locator("article")).toHaveCount(6);
     await page.screenshot({ path: "test-results/group-conversation.png" });
     await peers[5].screenshot({ path: "test-results/group-lobby.png" });
+    await page.evaluate(() => localStorage.setItem("theme", "dark"));
     await page.reload();
+    await expect(page.getByTitle("Winter Mode")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator(".snowfall")).toHaveCSS(
+      "color",
+      "rgb(236, 250, 255)",
+    );
     await expect(page.locator("article")).toHaveCount(6);
+    await expect(page.locator(".shell")).toHaveCSS(
+      "background-color",
+      "rgb(29, 28, 34)",
+    );
+    await page.screenshot({ path: "test-results/winter-dark.png" });
     await page.getByRole("textbox").fill("a".repeat(999));
     await expect(peers[0].locator(".typing")).toContainText("is typing");
     await page.getByRole("textbox").press("Enter");

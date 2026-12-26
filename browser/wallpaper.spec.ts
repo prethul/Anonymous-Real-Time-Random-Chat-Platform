@@ -28,15 +28,33 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
       await tab.getByText("Find Someone to Chat", { exact: true }).click();
     }
     const trigger = page.getByTitle("Change chat background");
+    const winter = page.getByTitle("Winter Mode");
+    const snow = page.locator(".message-stage > .snowfall");
     const dialog = page.getByRole("dialog");
     const layer = page.locator(".chat-wallpaper > div");
     const apply = dialog.getByText("Apply Background");
     const input = page.getByRole("textbox");
     await expect(trigger).toBeVisible();
+    await expect(winter).toHaveAttribute("aria-pressed", "true");
+    await expect(peer.locator(".snowfall")).toBeVisible();
+    await peer.getByTitle("Winter Mode").click();
+    await expect(snow).toHaveCSS("pointer-events", "none");
+    await expect(snow.locator("i").first()).toHaveCSS(
+      "animation-name",
+      "winter-fall",
+    );
+    await expect(peer.locator(".snowfall")).toHaveCount(0);
     await expect(layer).toHaveCount(0);
     for (const width of [320, 360, 721, 768, 920, 1280]) {
       await page.setViewportSize({ width, height: 760 });
       await expect(trigger).toBeInViewport({ ratio: 1 });
+      await expect(winter).toBeInViewport({ ratio: 1 });
+      await expect(snow.locator("i:visible")).toHaveCount(
+        width <= 720 ? 18 : 38,
+      );
+      expect(await snow.boundingBox()).toEqual(
+        await page.locator(".message-stage").boundingBox(),
+      );
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -47,6 +65,11 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
       peer.getByText("One message before choosing a background"),
     ).toBeVisible();
     await input.fill("keep this draft");
+    await expect(page.locator(".match-flash")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/winter-light.png" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(snow.locator("i").first()).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const sockets = connections.length;
     const position = await input.boundingBox();
     await trigger.click();
@@ -94,6 +117,7 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
     await expect(peer.getByText("keep this draft")).toBeVisible();
     expect(connections).toHaveLength(sockets);
     await page.reload();
+    await expect(winter).toHaveAttribute("aria-pressed", "true");
     await expect(layer).toHaveAttribute("data-theme-id", "dhaka");
     await expect(layer).toHaveCSS("filter", "brightness(0.99) blur(1px)");
     await expect(page.locator("article")).toHaveCount(2);
@@ -107,11 +131,18 @@ test("wallpapers preview locally without interrupting a live conversation", asyn
       el.scrollTop = 60;
     });
     await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBe(60);
+    await winter.click();
+    await expect(snow).toHaveCount(0);
+    await expect(layer).toHaveCSS("filter", "brightness(0.99) blur(1px)");
+    expect(await log.evaluate((el) => el.scrollTop)).toBe(60);
     await trigger.click();
     await dialog.getByText("Reset to Default").click();
     await apply.click();
     await expect(layer).toHaveCount(0);
     expect(await log.evaluate((el) => el.scrollTop)).toBe(60);
+    await page.reload();
+    await expect(winter).toHaveAttribute("aria-pressed", "false");
+    await expect(snow).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     await peer.close();
