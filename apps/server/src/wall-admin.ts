@@ -4,13 +4,9 @@ import { db } from "./config";
 import { day } from "./storage";
 export const wallAdmin = Router();
 wallAdmin.get("/", async (req, res) => {
-  const page = z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(10000)
-    .default(1)
-    .parse(req.query.page);
+  const pageNumber = z.coerce.number().int().min(1).max(10000).default(1);
+  const page = pageNumber.parse(req.query.page);
+  const postPage = pageNumber.parse(req.query.postPage);
   const pagination = { skip: (page - 1) * 20, take: 20 };
   const active = { deleted: false, removed: false };
   const [
@@ -24,6 +20,7 @@ wallAdmin.get("/", async (req, res) => {
     categories,
     history,
     activity,
+    entries,
   ] = await Promise.all([
     db.wallEntry.count({ where: { ...active, post: null } }),
     db.wallEntry.count({ where: { ...active, post: { not: null } } }),
@@ -56,9 +53,24 @@ wallAdmin.get("/", async (req, res) => {
     db.$queryRaw`SELECT to_char(created+interval '6 hours','YYYY-MM-DD') AS date,count(*)::int AS posts FROM "WallEntry"
  WHERE post IS NULL AND created >= ${new Date(+day() - 21600000 - 6 * 86400000)}
  GROUP BY 1 ORDER BY 1 DESC`,
+    db.wallEntry.findMany({
+      where: { deleted: false, post: null },
+      orderBy: [{ created: "desc" }, { id: "desc" }],
+      skip: (postPage - 1) * 20,
+      take: 21,
+      select: {
+        id: true,
+        body: true,
+        category: true,
+        created: true,
+        removed: true,
+      },
+    }),
   ]);
   res.json({
     stats: { posts, comments, users24h: users, today, removed, pending },
+    entries: entries.slice(0, 20),
+    morePosts: entries.length > 20,
     reports,
     categories,
     history,
@@ -68,6 +80,11 @@ wallAdmin.get("/", async (req, res) => {
 wallAdmin.post("/", async (req, res) => {
   const q = z
     .discriminatedUnion("action", [
+      z.strictObject({
+        action: z.literal("post"),
+        id: z.uuid(),
+        removed: z.boolean(),
+      }),
       z.strictObject({
         action: z.literal("category"),
         name: z
@@ -85,7 +102,41 @@ wallAdmin.post("/", async (req, res) => {
     ])
     .parse(req.body);
   const admin = res.locals.email;
+  let notify: string | undefined;
   const ok = await db.$transaction(async (tx) => {
+    async function moderate(
+      entry: { id: string; author: string; post: string | null },
+      removed: boolean,
+    ) {
+      const result = await tx.wallEntry.updateMany({
+        where: { id: entry.id, deleted: false, removed: !removed },
+        data: { removed },
+      });
+      if (!result.count) return false;
+      notify = entry.author;
+      const kind = entry.post ? "comment" : "post";
+      await tx.wallNotice.create({
+        data: {
+          owner: entry.author,
+          text: `Moderation · Your ${kind} was ${removed ? "removed" : "restored"}.`,
+        },
+      });
+      return true;
+    }
+    if (q.action === "post") {
+      const entry = await tx.wallEntry.findUnique({
+        where: { id: q.id, post: null },
+        select: { id: true, author: true, post: true },
+      });
+      if (!entry || !(await moderate(entry, q.removed))) return false;
+      await tx.wallAction.create({
+        data: {
+          admin,
+          action: `${q.removed ? "Removed" : "Restored"} post ${q.id}`,
+        },
+      });
+      return true;
+    }
     if (q.action === "category") {
       const { name, enabled } = q;
       await tx.wallCategory.upsert({
@@ -104,6 +155,7 @@ wallAdmin.post("/", async (req, res) => {
     });
     if (!report) return false;
     const { target, chat } = report;
+    notify = target?.author;
     const owner =
       target?.author ??
       (chat?.sender === report.author ? chat.recipient : chat?.sender);
@@ -119,27 +171,8 @@ wallAdmin.post("/", async (req, res) => {
       });
     }
     if (q.action === "remove" || q.action === "restore") {
-      if (
-        !target ||
-        target.deleted ||
-        target.removed === (q.action === "remove")
-      )
+      if (!target || !(await moderate(target, q.action === "remove")))
         return false;
-      await tx.wallEntry.update({
-        where: { id: target.id, deleted: false },
-        data: { removed: !target.removed },
-      });
-      await tx.wallNotice.create({
-        data: {
-          owner,
-          text:
-            "Moderation · Your " +
-            (target.post ? "comment" : "post") +
-            " was " +
-            (target.removed ? "restored" : "removed") +
-            ".",
-        },
-      });
     }
     await tx.wallReport.update({
       where: { id: q.id },
@@ -156,14 +189,7 @@ wallAdmin.post("/", async (req, res) => {
       "wall:update",
       q.action === "category" ? "categories" : "feed",
     );
-    if (q.action !== "category") {
-      const r = await db.wallReport.findUnique({
-        where: { id: q.id },
-        include: { target: true },
-      });
-      if (r?.target)
-        io.to("guest:" + r.target.author).emit("wall:update", "inbox");
-    }
+    if (notify) io.to("guest:" + notify).emit("wall:update", "inbox");
   }
   res.sendStatus(ok ? 204 : 409);
 });

@@ -145,7 +145,29 @@ test("Wall permissions, feed and moderation", async (t) => {
       action === "remove" ? 1 : 2,
     );
   }
-  assert.equal((await api("wall", token)).status, 200);
+  const remove = { action: "post", id, removed: true };
+  assert.equal((await api("wall", "", remove)).status, 401);
+  assert.equal(
+    (await api("wall", token, { ...remove, id: comment })).status,
+    409,
+  );
+  const review = await (await api("wall", token)).json();
+  const entry = review.entries.find((item: { id: string }) => item.id === id);
+  assert.equal(entry.removed, false);
+  assert.ok(!("author" in entry));
+  for (const removed of [true, false]) {
+    const action = { ...remove, removed };
+    assert.equal((await api("wall", token, action)).status, 204);
+    assert.equal((await api("wall", token, action)).status, 409);
+    const feed = await b.run<Page>("feed", { mode: "Latest", post: id });
+    assert.equal(feed.items.length, removed ? 0 : 1);
+  }
+  assert.equal(
+    await db.wallAction.count({
+      where: { admin: email, action: { contains: id } },
+    }),
+    2,
+  );
   await b.run("delete", { id: comment });
   type Inbox = { unread: number; rooms: { id: string; state: string }[] };
   const d = await guest();
@@ -228,6 +250,7 @@ test("Wall permissions, feed and moderation", async (t) => {
     where: { author, id: { not: id }, post: null },
   });
   await a.run("delete", { id });
+  assert.equal((await api("wall", token, remove)).status, 409);
   await db.wallCategory.update({
     where: { name: category },
     data: { enabled: false },

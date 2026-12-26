@@ -6,6 +6,44 @@ import argon2 from "argon2";
 import dotenv from "dotenv";
 dotenv.config({ path: "apps/server/.env", quiet: true });
 const db = new PrismaClient();
+test("admin removes and restores an unreported Wall post live", async ({
+  page,
+  browser,
+}) => {
+  expect(["localhost", "127.0.0.1"]).toContain(
+    new URL(process.env.DATABASE_URL!).hostname,
+  );
+  const admin = await browser.newPage();
+  const email = randomUUID() + "@example.org";
+  const password = randomUUID();
+  const body = "Wall review " + randomUUID().replace(/[^a-f]/g, "");
+  await db.admin.create({
+    data: { email, passwordHash: await argon2.hash(password) },
+  });
+  try {
+    await page.goto("/wall");
+    await page.getByLabel("Post text").fill(body);
+    await page.getByRole("button", { name: "Post", exact: true }).click();
+    const post = page.locator("article").filter({ hasText: body });
+    await expect(post).toBeVisible();
+    await admin.goto("/admin");
+    await admin.getByPlaceholder("Admin email").fill(email);
+    await admin.getByPlaceholder("Password").fill(password);
+    await admin.getByRole("button", { name: "Sign in" }).click();
+    await admin.getByText("Anonymous Wall · Review").click();
+    await admin.getByText("Manage Wall posts").click();
+    const card = admin.locator("article").filter({ hasText: body });
+    admin.on("dialog", (dialog) => dialog.accept());
+    await card.getByText("Remove post").click();
+    await expect(post).toHaveCount(0);
+    await card.getByText("Restore post").click();
+    await expect(post).toBeVisible();
+    await expect(card.getByText("Remove post")).toBeVisible();
+  } finally {
+    await admin.close();
+    await db.admin.delete({ where: { email } });
+  }
+});
 async function english(page: Page) {
   await page.goto("/");
   await expect(page).toHaveTitle("Let's-ConnectBD");

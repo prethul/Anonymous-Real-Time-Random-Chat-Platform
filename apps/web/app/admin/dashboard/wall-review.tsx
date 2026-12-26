@@ -2,6 +2,14 @@
 import { topicLabel } from "../../../lib/copy";
 import { useState } from "react";
 type Review = {
+  entries: {
+    id: string;
+    body: string;
+    created: string;
+    category: string | null;
+    removed: boolean;
+  }[];
+  morePosts: boolean;
   stats: Record<string, number>;
   activity: { date: string; posts: number }[];
   categories: { name: string; enabled: boolean; _count: { entries: number } }[];
@@ -22,7 +30,7 @@ type Review = {
     created: string;
     admin: string;
     action: string;
-    report: string;
+    report: string | null;
   }[];
 };
 export function WallReview({
@@ -32,19 +40,26 @@ export function WallReview({
 }) {
   const [data, set] = useState<Review>(),
     [page, go] = useState(1),
+    [postPage, goPosts] = useState(1),
+    [busy, setBusy] = useState(false),
     [error, warn] = useState("");
-  async function load(n = page, body?: object) {
+  async function load(n = page, body?: object, posts = postPage) {
+    if (busy) return;
+    setBusy(true);
     try {
       warn("");
       if (body) await api("wall", "POST", body);
-      set(await api("wall?page=" + n));
+      set(await api(`wall?page=${n}&postPage=${posts}`));
       go(n);
+      goPosts(posts);
     } catch {
       warn("Could not update moderation. Refresh and retry.");
+    } finally {
+      setBusy(false);
     }
   }
   return (
-    <section className="break-words">
+    <fieldset className="min-w-0 break-words" disabled={busy}>
       <button className="outline" onClick={() => load()}>
         Anonymous Wall · {data ? "Refresh" : "Review"}
       </button>
@@ -64,6 +79,58 @@ export function WallReview({
               {d.date} · {d.posts} posts
             </p>
           ))}
+          <details className="my-4">
+            <summary className="cursor-pointer font-bold">
+              Manage Wall posts
+            </summary>
+            {!data.entries.length && <p>No posts on this page.</p>}
+            {data.entries.map(({ id, body, category, created, removed }) => (
+              <article key={id} className="outline rounded-xl my-3 p-3">
+                <small>
+                  {category && topicLabel(category)} ·{" "}
+                  {new Date(created).toLocaleString()} ·{" "}
+                  {removed ? "Removed" : "Published"}
+                </small>
+                <p className="whitespace-pre-wrap max-h-48 overflow-auto">
+                  {body}
+                </p>
+                <button
+                  className="outline"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        removed
+                          ? "Restore this post to the Wall?"
+                          : "Remove this post from the Wall? You can restore it later.",
+                      )
+                    )
+                      void load(page, {
+                        action: "post",
+                        id,
+                        removed: !removed,
+                      });
+                  }}
+                >
+                  {removed ? "Restore post" : "Remove post"}
+                </button>
+              </article>
+            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                disabled={postPage === 1}
+                onClick={() => load(page, undefined, postPage - 1)}
+              >
+                Previous posts
+              </button>
+              <span>Page {postPage}</span>
+              <button
+                disabled={!data.morePosts}
+                onClick={() => load(page, undefined, postPage + 1)}
+              >
+                Next posts
+              </button>
+            </div>
+          </details>
           <h2>Wall reports</h2>
           {data.reports.map(({ id, target: t, reason, evidence, resolved }) => (
             <section key={id} className="outline p-3 rounded-xl my-3">
@@ -158,6 +225,6 @@ export function WallReview({
           </form>
         </>
       )}
-    </section>
+    </fieldset>
   );
 }
