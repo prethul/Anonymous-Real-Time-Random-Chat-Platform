@@ -144,6 +144,21 @@
   padding: 6px;
   min-width: 32px;
 }
+.sound-controls > .audio-retry {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(84px, calc(env(safe-area-inset-top) + 80px));
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--stroke);
+  padding: 10px 16px;
+  min-height: 44px;
+  white-space: nowrap;
+  border-radius: 24px;
+  box-shadow: 0 4px 16px #17133a18;
+}
 .sound-controls > button:first-child {
   min-width: 40px;
 }

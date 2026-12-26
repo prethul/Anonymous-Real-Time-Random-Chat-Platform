@@ -151,6 +151,20 @@ test("four users, simultaneous pairs, private delivery, deduplication, typing, s
   assert.equal(await once(a, "error:message"), "stale");
   assert.deepEqual(leaks, []);
 });
+test("rate-limited Next keeps the current conversation usable", async () => {
+  const { a, b, room } = await pair();
+  const limit = env.MATCHES_PER_MINUTE;
+  try {
+    env.MATCHES_PER_MINUTE = 1;
+    a.emit("chat:next", { room });
+    assert.equal(await once(a, "error:message"), "limit");
+    assert.equal(app.m.rooms.size, 1);
+    a.emit("chat:typing", { room });
+    assert.equal(await once(b, "stranger:typing"), room);
+  } finally {
+    env.MATCHES_PER_MINUTE = limit;
+  }
+});
 for (const action of ["chat:leave", "chat:next"] as const) {
   test(
     action + " tells only the other participant that the stranger left",

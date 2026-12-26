@@ -248,12 +248,11 @@ export function attach(
       on(event, ({ room }) => {
         const c = current(room);
         if (!c) return;
-        match.end(c.room, c.v, event === "chat:block", event === "chat:next");
-        if (event === "chat:next") {
-          if (!c.v.limits.take("match", env.MATCHES_PER_MINUTE))
-            return error("limit");
-          match.enqueue(c.v);
-        }
+        const next = event === "chat:next";
+        if (next && !c.v.limits.take("match", env.MATCHES_PER_MINUTE))
+          return error("limit");
+        match.end(c.room, c.v, event === "chat:block", next);
+        if (next) match.enqueue(c.v);
       });
     on("chat:report", async (data) => {
       const c = current(data.room);

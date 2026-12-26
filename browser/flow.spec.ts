@@ -135,6 +135,52 @@ async function enter(page: Page) {
   for (const el of await page.getByRole("checkbox").all()) await el.check();
   await page.getByText("Find Someone to Chat", { exact: true }).click();
 }
+test("reconnect recovers unsent messages and reconciles a lost acknowledgement", async ({
+  page,
+  browser,
+}) => {
+  let dropSend = true;
+  let dropAck = true;
+  await page.routeWebSocket(/\/socket\.io\//, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((data) => {
+      if (dropSend && data.toString().includes('"chat:send"')) {
+        dropSend = false;
+        void server.close();
+        void socket.close();
+      } else server.send(data);
+    });
+    server.onMessage((data) => {
+      if (dropAck && data.toString().includes('"chat:ack"')) {
+        dropAck = false;
+        void server.close();
+        void socket.close();
+      } else socket.send(data);
+    });
+  });
+  const peer = await browser.newPage();
+  try {
+    for (const participant of [page, peer]) {
+      await participant.goto("/");
+      await expect(participant.getByText(/\d+ online/)).toBeVisible();
+      await enter(participant);
+    }
+    const input = page.getByRole("textbox");
+    await input.fill("message after reconnect");
+    await input.press("Enter");
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(retry).toBeEnabled();
+    await expect(peer.locator("article")).toHaveCount(0);
+    await retry.click();
+    await expect(peer.getByText("message after reconnect")).toBeVisible();
+    await expect.poll(() => dropAck).toBe(false);
+    await expect(page.getByLabel("Delivered")).toBeVisible();
+    await expect(page.locator("article")).toHaveCount(1);
+    await expect(retry).toHaveCount(0);
+  } finally {
+    await peer.close();
+  }
+});
 test("responsive landing, consent, chat, reload, block and moderation", async ({
   page,
   browser,

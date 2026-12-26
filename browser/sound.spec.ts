@@ -87,3 +87,83 @@ test("live chat cues, mute, preview and silent history", async ({
     await peer.close();
   }
 });
+
+test("mobile chat recovers suspended audio and waits for delayed preview playback", async ({
+  browser,
+}) => {
+  const phone = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 375, height: 720 },
+  });
+  const peer = await browser.newPage();
+  try {
+    await phone.addInitScript(() => {
+      window.AudioContext = class extends AudioContext {
+        constructor(options?: AudioContextOptions) {
+          super(options);
+          Object.assign(window, { chatAudio: this });
+        }
+      };
+    });
+    await enter(phone);
+    await enter(peer);
+    await expect.poll(() => counts(phone)).toEqual([3, 0]);
+    const suspend = () =>
+      phone.evaluate(async () => {
+        const ctx = (window as Window & { chatAudio: AudioContext }).chatAudio;
+        await ctx.suspend();
+      });
+    await suspend();
+    await peer.getByRole("textbox").fill("while interrupted");
+    await peer.getByRole("textbox").press("Enter");
+    await expect(phone.getByText("while interrupted")).toBeVisible();
+    await expect.poll(() => counts(phone), { timeout: 3000 }).toEqual([4, 0]);
+    await phone.getByTitle("Sound settings").tap();
+    await suspend();
+    await phone.evaluate(() => {
+      const ctx = (window as Window & { chatAudio: AudioContext }).chatAudio;
+      const resume = ctx.resume.bind(ctx);
+      ctx.resume = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        await resume();
+      };
+    });
+    await phone.getByText("Preview sound").tap();
+    await expect.poll(() => counts(phone)).toEqual([5, 0]);
+    await suspend();
+    await phone.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await expect
+      .poll(() =>
+        phone.evaluate(
+          () =>
+            (window as Window & { chatAudio: AudioContext }).chatAudio.state,
+        ),
+      )
+      .toBe("running");
+    expect(await counts(phone)).toEqual([5, 0]);
+    await phone.keyboard.press("Escape");
+    await suspend();
+    await phone.evaluate(() => {
+      const ctx = (window as Window & { chatAudio: AudioContext }).chatAudio;
+      ctx.resume = () => Promise.reject(new Error("Requires user interaction"));
+    });
+    await peer.getByRole("textbox").fill("blocked by autoplay");
+    await peer.getByRole("textbox").press("Enter");
+    const retry = phone.getByRole("button", { name: "Tap to resume sound" });
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await phone.evaluate(() => {
+      const ctx = (window as Window & { chatAudio: AudioContext }).chatAudio;
+      ctx.resume = AudioContext.prototype.resume.bind(ctx);
+    });
+    await retry.tap();
+    await expect(retry).toHaveCount(0);
+    expect(await counts(phone)).toEqual([5, 0]);
+    await peer.getByRole("textbox").fill("after recovery");
+    await peer.getByRole("textbox").press("Enter");
+    await expect.poll(() => counts(phone)).toEqual([6, 0]);
+  } finally {
+    await phone.close();
+    await peer.close();
+  }
+});

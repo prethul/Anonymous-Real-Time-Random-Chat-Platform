@@ -1,11 +1,18 @@
 "use client";
 import { ChevronDown, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { configureSound, playSound, useSound } from "../lib/sound";
+import {
+  configureSound,
+  playSound,
+  useSound,
+  useAudioBlocked,
+  unlock,
+} from "../lib/sound";
 import { toast } from "../lib/store";
 
 export function SoundControls({ en }: { en: boolean }) {
   const prefs = useSound();
+  const blocked = useAudioBlocked();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -68,6 +75,11 @@ export function SoundControls({ en }: { en: boolean }) {
       >
         <ChevronDown size={15} />
       </button>
+      {blocked && prefs.enabled && prefs.volume > 0 && (
+        <button className="audio-retry" onClick={unlock}>
+          {en ? "Tap to resume sound" : "শব্দ চালু করতে চাপুন"}
+        </button>
+      )}
       {open && (
         <div className="sound-panel" role="group" aria-label={title}>
           <label>

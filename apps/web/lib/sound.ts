@@ -14,6 +14,18 @@ let context: AudioContext | undefined;
 let output: GainNode | undefined;
 const last = new Map<string, number>();
 const seen = new Set<string>();
+export const useAudioBlocked = create<boolean>(() => false);
+// Keep only fresh cues while the browser resumes audio. Never replay a backlog.
+const pending = new Map<Cue, { play: () => void; expires: number }>();
+
+function onStateChange() {
+  if (context?.state !== "running") return;
+  useAudioBlocked.setState(false);
+  for (const [cue, entry] of pending) {
+    pending.delete(cue);
+    if (entry.expires > Date.now()) entry.play();
+  }
+}
 
 function restore() {
   try {
@@ -47,9 +59,9 @@ function volume() {
   if (output) output.gain.value = prefs.enabled ? prefs.volume / 100 : 0;
 }
 
-function unlock() {
+export function unlock() {
   try {
-    if (!context) {
+    if (!context || context.state === "closed") {
       const Audio =
         window.AudioContext ||
         (window as Window & { webkitAudioContext?: typeof AudioContext })
@@ -59,8 +71,14 @@ function unlock() {
       output = context.createGain();
       volume();
       output.connect(context.destination);
+      context.onstatechange = onStateChange;
     }
-    if (context.state !== "running") void context.resume().catch(() => {});
+    if (context.state === "running") onStateChange();
+    else
+      void context
+        .resume()
+        .then(onStateChange)
+        .catch(() => {});
   } catch {
     /* Audio is optional. */
   }
@@ -72,7 +90,13 @@ export function startSound() {
   const sync = (event: StorageEvent) => {
     if (event.key === key || event.key === null) restore();
   };
-  const gestures = ["pointerdown", "touchend", "keydown", "click"];
+  const gestures = ["pointerdown", "pointerup", "touchend", "keydown", "click"];
+  const recover = () => {
+    if (context && !document.hidden) unlock();
+  };
+  document.addEventListener("visibilitychange", recover);
+  window.addEventListener("pageshow", recover);
+  window.addEventListener("focus", recover);
   for (const event of gestures) window.addEventListener(event, unlock, true);
   window.addEventListener("storage", sync);
   return () => {
@@ -80,7 +104,13 @@ export function startSound() {
     for (const event of gestures)
       window.removeEventListener(event, unlock, true);
     window.removeEventListener("storage", sync);
+    document.removeEventListener("visibilitychange", recover);
+    window.removeEventListener("pageshow", recover);
+    window.removeEventListener("focus", recover);
+    if (context) context.onstatechange = null;
     void context?.close().catch(() => {});
+    pending.clear();
+    useAudioBlocked.setState(false);
     context = output = undefined;
     last.clear();
     seen.clear();
@@ -148,17 +178,17 @@ function synth(ctx: AudioContext, bus: GainNode, cue: Cue) {
 export function playSound(cue: Cue, id?: string) {
   const group = groups[cue];
   const prefs = useSound.getState();
+  if (!prefs.enabled || !prefs.volume || (id && !prefs[group])) return;
+  if (!context || context.state === "closed") unlock();
   const ctx = context;
-  if (!ctx || !prefs.enabled || !prefs.volume || (id && !prefs[group])) return;
+  if (!ctx) return;
   const event = cue + "/" + id;
   if (id && seen.has(event)) return;
-  if (id) {
-    seen.add(event);
-    if (seen.size > 256) seen.delete(seen.values().next().value!);
-  }
+  const expires = Date.now() + 1500;
   const play = () => {
     const current = useSound.getState();
     if (
+      Date.now() >= expires ||
       ctx !== context ||
       !output ||
       ctx.state !== "running" ||
@@ -170,6 +200,9 @@ export function playSound(cue: Cue, id?: string) {
     const now = performance.now();
     if (now - (last.get(cue) ?? -Infinity) < 320) return;
     if (id) {
+      if (seen.has(event)) return;
+      seen.add(event);
+      if (seen.size > 256) seen.delete(seen.values().next().value!);
       // Share only opaque event IDs, never message text or session tokens.
       const slot = key + "." + cue;
       try {
@@ -182,10 +215,21 @@ export function playSound(cue: Cue, id?: string) {
     last.set(cue, now);
     synth(ctx, output, cue);
   };
-  void Promise.resolve()
-    .then(() => {
-      if (id && navigator.locks) return navigator.locks.request(key, play);
-      play();
-    })
-    .catch(() => {});
+  function schedule() {
+    // Only acquire a cross-tab lock once audio is ready. A browser may
+    // suspend resume() until the next tap.
+    if (id && navigator.locks) {
+      void navigator.locks.request(key, play).catch(play);
+    } else play();
+  }
+  if (ctx.state === "running") return schedule();
+  const entry = { play: schedule, expires };
+  pending.set(cue, entry);
+  unlock();
+  window.setTimeout(() => {
+    if (pending.get(cue) !== entry) return;
+    pending.delete(cue);
+    if (ctx === context && ctx.state !== "running")
+      useAudioBlocked.setState(true);
+  }, 1500);
 }

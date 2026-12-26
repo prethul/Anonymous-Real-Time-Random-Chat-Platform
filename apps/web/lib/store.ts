@@ -71,10 +71,12 @@ export function send(m: Message) {
     !m.nonce
   )
     return;
-  set({ pending: m, failed: false });
+  // Each retry needs its own timeout, even when it reuses the same nonce.
+  const attempt = { ...m };
+  set({ pending: attempt, failed: false });
   socket.emit("chat:send", { room: m.room, text: m.text, nonce: m.nonce });
   setTimeout(() => {
-    if (get().pending === m) set({ failed: true });
+    if (get().pending === attempt) set({ failed: true });
   }, 7000);
 }
 const reset = {
@@ -117,6 +119,11 @@ export function connect() {
         sessionStorage.token === token && sessionStorage.searching === "yes";
       sessionStorage.token = token;
       delete sessionStorage.searching;
+      // Keep the composer mounted until match:found restores this room.
+      if (active && get().match) {
+        set({ selection, retention });
+        return;
+      }
       if (searching && selection && !active)
         socket.emit("queue:join", selection);
       set({
@@ -143,8 +150,17 @@ export function connect() {
     resuming = false;
     departures = 0;
     delete sessionStorage.searching;
+    const pending = get().pending;
+    const retry =
+      pending?.room === match.room &&
+      !match.history.some((m) => m.mine && m.nonce === pending.nonce)
+        ? pending
+        : undefined;
     set({
       ...reset,
+      ready: true,
+      pending: retry,
+      failed: !!retry,
       stage: "chat",
       match,
       since: match.since,
